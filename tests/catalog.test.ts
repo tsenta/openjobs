@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { catalogEnvironment, catalogJob, searchCatalog } from '../src/catalog.ts'
 import { localCommand } from '../src/local.ts'
 
@@ -95,4 +97,58 @@ test('picks the key environment and explains how to search without a key', async
     else process.env.TSENTA_PARTNER_KEY = saved
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('CLI formats default Tsenta search in human mode while keeping --json and cloud JSON output', t => {
+  const root = mkdtempSync(join(tmpdir(), 'openjobs-catalog-cli-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const mock = join(root, 'catalog-mock.mjs')
+  writeFileSync(mock, `
+    globalThis.fetch = async (url) => {
+      if (url.pathname === '/api/v1/partner/catalog/jobs') {
+        return Response.json({
+          jobs: [
+            { listingId: 'c1', url: 'https://boards.example.invalid/jobs/c1', title: 'Data Scientist', companyName: 'Example Co', canApply: true },
+            { listingId: 'c2', url: 'https://boards.example.invalid/jobs/c2', title: 'ML Engineer', companyName: 'Other Co', canApply: false },
+          ],
+          pagination: { limit: 2, hasMore: false, nextCursor: null },
+        })
+      }
+      if (url.pathname === '/api/v1/partner/usage') {
+        return Response.json({ home: 'remote', total: 1, jobs: [] })
+      }
+      throw new Error('Unexpected request: ' + url.pathname)
+    }
+  `)
+  const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url))
+  const run = (args: string[]) => spawnSync(process.execPath, ['--import', pathToFileURL(mock).href, cli, ...args], {
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      HOME: root,
+      XDG_CONFIG_HOME: join(root, 'config'),
+      TSENTA_PARTNER_KEY: 'sk_test_' + 'k'.repeat(43),
+    },
+    timeout: 10_000,
+  })
+
+  const human = run(['search', 'data scientist', '--limit', '2', '--home', join(root, 'human')])
+  assert.equal(human.status, 0, human.stderr)
+  assert.equal(human.stderr, '')
+  assert.doesNotMatch(human.stdout, /^\{/)
+  assert.match(human.stdout, /2 added · 0 already saved/)
+  assert.match(human.stdout, /Data Scientist · Example Co · Tsenta can apply/)
+  assert.match(human.stdout, /ML Engineer · Other Co(?! · Tsenta can apply)/)
+
+  const machine = run(['search', 'data scientist', '--limit', '2', '--home', join(root, 'json'), '--json'])
+  assert.equal(machine.status, 0, machine.stderr)
+  const parsed = JSON.parse(machine.stdout)
+  assert.equal(parsed.source, 'tsenta')
+  assert.equal(parsed.environment, 'sandbox')
+  assert.equal(parsed.added, 2)
+
+  // Cloud responses must still render as JSON even when their payload has localView-like keys.
+  const cloudOut = run(['cloud', 'usage', '--home', join(root, 'human')])
+  assert.equal(cloudOut.status, 0, cloudOut.stderr)
+  assert.equal(JSON.parse(cloudOut.stdout).environment, 'sandbox')
 })

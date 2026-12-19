@@ -8,6 +8,7 @@ import { explain, localView } from './cli-format.ts'
 
 const input = process.argv.slice(2)
 const json = input.includes('--json')
+let isCloud = false
 
 async function run(): Promise<unknown> {
   const args: string[] = []
@@ -25,6 +26,7 @@ async function run(): Promise<unknown> {
   }
   const home = resolve(directory || process.env.OPENJOBS_HOME || join(homedir(), '.openjobs'))
   const command = args.shift() || 'help'
+  isCloud = command === 'cloud'
   if (command === '--version' || command === '-v') {
     const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
     return { name: '@tsenta/openjobs', version }
@@ -42,7 +44,7 @@ function display(value: unknown) {
   if (typeof value === 'string') return value
   if (typeof value === 'object' && value !== null) {
     if ('url' in value && typeof value.url === 'string' && value.url.startsWith('http://127.0.0.1:') &&
-      'message' in value && typeof value.message === 'string' && !('environment' in value)) {
+      'message' in value && typeof value.message === 'string' && !isCloud) {
       return value.url + '\n' + value.message
     }
     if ('usage' in value && 'commands' in value && 'statuses' in value) {
@@ -54,7 +56,7 @@ function display(value: unknown) {
         '', ...guide.examples.map(example => '  ' + example),
       ].join('\n')
     }
-    if (!('environment' in value)) {
+    if (!isCloud) {
       const formatted = localView(value)
       if (formatted !== undefined) return formatted
     }
