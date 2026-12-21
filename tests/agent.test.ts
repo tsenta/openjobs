@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { agentSummary, numbers, quoted, plain, recordAgentWork } from '../src/agent.ts'
+import { agentSummary, numbers, quoted, plain, recordAgentWork, staleParts, unknownNames } from '../src/agent.ts'
 import type { Job, Profile } from '../src/types.ts'
 
 const resume = [
@@ -65,10 +65,10 @@ test('invented quotes, numbers and inflated claims are rejected with every probl
 })
 
 test('numbers from the job title and company name are allowed', () => {
-  const raw = JSON.stringify({letter: {text: 'Dear Web3 Works team,', claims: [{claim: 'Payments', evidence: 'payments API'}]}})
+  const raw = JSON.stringify({letter: {text: 'Dear Web3 Works team,', claims: [{claim: 'Payments', evidence: 'for a payments API'}]}})
   assert.deepEqual(recordAgentWork(job, profile, raw).saved, ['letter'])
   // Numbers in the posting are the employer's, not the candidate's.
-  assert.throws(() => recordAgentWork(job, profile, JSON.stringify({letter: {text: 'I can lead 6 engineers.', claims: [{claim: 'x', evidence: 'payments API'}]}})), /number 6/)
+  assert.throws(() => recordAgentWork(job, profile, JSON.stringify({letter: {text: 'I can lead 6 engineers.', claims: [{claim: 'x', evidence: 'for a payments API'}]}})), /number 6/)
 })
 
 test('the record shape is strict and bounded', () => {
@@ -82,16 +82,47 @@ test('the record shape is strict and bounded', () => {
     [JSON.stringify({fit: {...fit, decision: 'maybe'}}), /apply or skip/],
     [JSON.stringify({fit: {...fit, reasons: []}}), /at least one/],
     [JSON.stringify({resume: {text: 'Cut cloud costs'}}), /resume.claims must be a list/],
-    [JSON.stringify({letter: {text: 'x'.repeat(8001), claims: [{claim: 'a', evidence: 'payments API'}]}}), /longer than 8000/],
+    [JSON.stringify({letter: {text: 'x'.repeat(8001), claims: [{claim: 'a', evidence: 'for a payments API'}]}}), /longer than 8000/],
     [JSON.stringify({letter: {text: ' ', claims: []}}), /must not be empty/],
   ] as const
   for (const [raw, error] of bad) assert.throws(() => recordAgentWork(job, profile, raw), error, raw.slice(0, 60))
   assert.throws(() => recordAgentWork(job, {...profile, resume: ''}, JSON.stringify({fit})), /Add a résumé first/)
+  // A one-word quote proves nothing about the sentence it supports.
+  assert.throws(() => recordAgentWork(job, profile, JSON.stringify({letter: {text: 'Staff engineer.', claims: [{claim: 'Senior', evidence: 'I'}]}})), /fewer than 3 words/)
 })
 
 test('a new record replaces the parts it names and keeps the rest', () => {
-  const first = recordAgentWork(job, profile, JSON.stringify({fit, letter: {text: 'Hello', claims: [{claim: 'a', evidence: 'payments API'}]}}))
+  const first = recordAgentWork(job, profile, JSON.stringify({fit, letter: {text: 'Hello', claims: [{claim: 'a', evidence: 'for a payments API'}]}}))
   const next = recordAgentWork({...job, agent: first.agent}, profile, JSON.stringify({fit: {...fit, score: 40, decision: 'skip'}}))
   assert.equal(next.agent.fit?.score, 40)
   assert.equal(next.agent.letter?.text, 'Hello')
+})
+
+test('a quote taken from a negated phrase does not count, and format characters in the résumé are ignored', () => {
+  const text = plain('I did not lead the migration. Led develop\u00ADment of the billing service.')
+  assert.ok(!quoted(text, 'lead the migration'))
+  assert.ok(quoted(text, 'did not lead the migration'))
+  assert.ok(quoted(text, 'Led development of the billing service'))
+  assert.deepEqual([...numbers('In 2020,2021 and 1,200,000')], ['2020', '2021', '1200000'])
+})
+
+test('names found in neither the résumé nor the posting are warnings, not refusals', () => {
+  const raw = JSON.stringify({letter: {
+    text: 'Dear Web3 Works team,\n\nI built a customer portal in React at Google. PhD holder. AWS certified, and I know TypeScript.',
+    claims: [{claim: 'Portal', evidence: 'portal in React and TypeScript'}],
+  }})
+  const result = recordAgentWork(job, profile, raw)
+  assert.deepEqual(result.warnings, ['letter.text names Google, PhD, AWS, found in neither the résumé nor the posting. Remove each one the person cannot back up.'])
+  assert.deepEqual(unknownNames('Sam Rivera\n- Senior Engineer at Web3 Works', plain(resume + ' Senior Engineer Web3 Works')), [])
+})
+
+test('each part keeps the résumé version it was checked against', () => {
+  const first = recordAgentWork(job, profile, JSON.stringify({letter: {text: 'Hello', claims: [{claim: 'a', evidence: 'for a payments API'}]}}))
+  const changed = {...profile, resume: resume + '\n- Wrote runbooks for the payments API.'}
+  assert.deepEqual(staleParts(first.agent, changed), ['letter'])
+  // Recording a fresh fit does not make the older letter look current.
+  const next = recordAgentWork({...job, agent: first.agent}, changed, JSON.stringify({fit}))
+  assert.deepEqual(staleParts(next.agent, changed), ['letter'])
+  assert.equal(agentSummary({...job, agent: next.agent}, changed)?.stale, true)
+  assert.equal(next.agent.by, undefined)
 })

@@ -12,11 +12,14 @@ const folders: Record<string, string[]> = {
 // The packaged skill: its instructions and the guides it links to, read only when needed.
 const files = ['SKILL.md', 'references/evaluate.md', 'references/tailor.md', 'references/interview.md']
 
-// SKILL.md as earlier releases shipped it. An unedited copy of one is replaced, never an edit.
-const shipped = new Set([
-  '39aeaa643d52cdc0e80605997408ba35b81c90e903ec8c39695ff3cf57be65d6', // 0.1.0
-  'c0395cce4bd1182881f7ca7c6c5d30e4a2dcf2efd0354e019e8ecd6fd85b3d56', // 0.1.1
-])
+// Each file's SHA-256 as earlier versions shipped it. An unedited copy is replaced, never an edit.
+// Add the current hashes here whenever a release changes one of these files.
+const shipped: Record<string, Set<string>> = {
+  'SKILL.md': new Set([
+    '39aeaa643d52cdc0e80605997408ba35b81c90e903ec8c39695ff3cf57be65d6', // the first 0.1.0 commit
+    'c0395cce4bd1182881f7ca7c6c5d30e4a2dcf2efd0354e019e8ecd6fd85b3d56', // 0.1.0 on npm, and 0.1.1
+  ]),
+}
 
 function directory(path: string) {
   if (!lstatSync(path, {throwIfNoEntry: false})) mkdirSync(path, {mode: 0o700})
@@ -45,7 +48,7 @@ export function installSkill(args: string[], cwd = process.cwd()) {
     if (!existing) return {path, body, write: 'new' as const}
     const current = existing.isFile() ? readFileSync(path, 'utf8') : undefined
     if (current === body) return {path, body, write: false as const}
-    if (name === 'SKILL.md' && current !== undefined && shipped.has(createHash('sha256').update(current).digest('hex'))) {
+    if (current !== undefined && shipped[name]?.has(createHash('sha256').update(current).digest('hex'))) {
       return {path, body, write: 'upgrade' as const}
     }
     throw new Error('An existing skill file differs: ' + name + '. Save your edits and move the folder aside before installing.')

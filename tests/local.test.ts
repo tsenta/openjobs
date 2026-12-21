@@ -397,6 +397,9 @@ test('record stores the agent\'s work from a file or stdin, and list, show, expo
   assert.equal(run(home, ['show', id]).agent.letter.text, record.letter.text)
   assert.match(run(home, ['export', '--format', 'csv']), /agentScore,agentDecision\r\n"2fc348a0b687".*"81","apply"\r\n/)
   assert.match(run(home, ['export', '--format', 'text', '--limit', '1']), /100% keyword match · agent: apply \(81\)/)
+  // JSON export leaves the drafts, which can hold contact details, to show ID.
+  assert.deepEqual(run(home, ['export', '--limit', '1'])[0].agent.drafts, ['letter'])
+  assert.equal(JSON.stringify(run(home, ['export'])).includes('Dear Daybreak'), false)
 
   // A piped record that invents a number saves nothing and lists the problem.
   const piped = (input: string) => spawnSync(process.execPath, [cli, '--json', 'record', id, '-', '--home', home], {encoding: 'utf8', input, env: {PATH: process.env.PATH}})
@@ -411,14 +414,16 @@ test('record stores the agent\'s work from a file or stdin, and list, show, expo
   const second = join(home, 'new.md')
   writeFileSync(second, '# Riley Chen\nDesigned a Node.js API backed by PostgreSQL.')
   run(home, ['profile', '--resume', second])
-  assert.equal(run(home, ['show', id]).agentStale, true)
+  assert.deepEqual(run(home, ['show', id]).agentStale, ['fit', 'letter', 'interview'])
   assert.equal(run(home, ['list']).jobs.find((job: {id: string}) => job.id === id).agent.stale, true)
 
   assert.equal(run(home, ['record', id, '--clear']).cleared, true)
+  assert.equal(run(home, ['record', id, '--clear']).cleared, false)
   assert.equal(run(home, ['show', id]).agent, undefined)
   assert.match(run(home, ['record', id], false).error, /record file/)
   assert.match(run(home, ['record', id, join(home, 'record.txt')], false).error, /\.json file/)
   assert.match(run(home, ['record', 'missing', path], false).error, /Unknown job/)
   assert.match(run(home, ['record', id, path, '--clear'], false).error, /on its own/)
-  assert.equal(run(home, ['help', 'record']).commands.record.checks.length, 3)
+  assert.equal(run(home, ['help', 'record']).commands.record.checks.length, 5)
+  assert.ok(run(home, ['help', 'record']).commands.record.limits)
 })

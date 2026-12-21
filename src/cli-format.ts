@@ -31,12 +31,12 @@ function agentFit(fit: {score?: number, decision?: string} | undefined, stale?: 
   return 'agent fit ' + fit.score + ' · ' + fit.decision + (stale ? ' (résumé changed since)' : '')
 }
 
-function agentView(agent: AgentRecord | undefined, stale?: boolean) {
+function agentView(agent: AgentRecord | undefined, stale: string[] = []) {
   if (!agent) return ''
   const fit = agent.fit
   return [
     '\nYour agent\'s evaluation' + (agent.by ? ' (' + agent.by + ')' : '') + '   ' + agent.updatedAt.slice(0, 10) +
-      (stale ? '\n  The résumé changed after this was recorded. Check it again before using it.' : ''),
+      (stale.length ? '\n  The résumé changed after these were recorded: ' + stale.join(', ') + '. Check them again before using them.' : ''),
     fit && '  ' + agentFit(fit),
     fit && section('Reasons', fit.reasons),
     fit && section('Why it fits', fit.strengths.map(item => item.requirement + ': "' + item.evidence + '"')),
@@ -47,12 +47,12 @@ function agentView(agent: AgentRecord | undefined, stale?: boolean) {
   ].filter(Boolean).join('\n')
 }
 
-function jobView(job: Job & {agentStale?: boolean}) {
+function jobView(job: Job & {agentStale?: string[]}) {
   const salary = [job.salaryMin && usd(job.salaryMin), job.salaryMax && usd(job.salaryMax)].filter(Boolean).join(' to ')
   const arrangement = job.remote ? 'remote' : job.remoteKnown ? 'onsite or hybrid' : ''
   return [
     role(job),
-    [job.score + '% keyword match', agentFit(job.agent?.fit, job.agentStale), job.status, job.id].filter(Boolean).join('  ·  '),
+    [job.score + '% keyword match', agentFit(job.agent?.fit, job.agentStale?.includes('fit')), job.status, job.id].filter(Boolean).join('  ·  '),
     [job.location, arrangement, salary && salary + ' per year'].filter(Boolean).join('  ·  '),
     job.source + '  ·  ' + job.url,
     job.listingId && `Tsenta listing ${job.listingId} (${job.listingEnvironment})  ·  ${job.canApply ? 'apply with openjobs cloud apply ' + job.id + (job.listingEnvironment === 'live' ? ' --live' : '') : 'Tsenta cannot apply to this one'}`,
@@ -105,7 +105,7 @@ function preparationView(packet: ReturnType<typeof prepare>) {
   ].filter(Boolean).join('\n')
 }
 
-type RecordResult = {id: string, valid: boolean, saved: string[], wouldSave?: string[], checked: {quotes: number, numbers: number}, next: string}
+type RecordResult = {id: string, valid: boolean, saved: string[], wouldSave?: string[], checked: {quotes: number, numbers: number}, warnings: string[], next: string}
 
 const count = (n: number, noun: string) => n + ' ' + noun + (n === 1 ? '' : 's')
 
@@ -114,13 +114,14 @@ function recordView(result: RecordResult) {
   return [
     (result.wouldSave ? 'Checks passed for ' : 'Saved ') + parts.join(', ') + ' on ' + result.id,
     [count(result.checked.quotes, 'résumé quote'), count(result.checked.numbers, 'number')].join(' and ') + ' checked',
+    ...result.warnings.map(warning => 'Warning: ' + warning),
     result.next,
   ].join('\n')
 }
 
 export function localView(value: object) {
   if ('valid' in value && 'checked' in value && 'saved' in value) return recordView(value as RecordResult)
-  if ('cleared' in value && 'id' in value) return 'Removed the agent record from ' + value.id
+  if ('cleared' in value && 'id' in value) return value.cleared ? 'Removed the agent record from ' + value.id : 'No agent record on ' + value.id
   if ('profile' in value && 'resumeCharacters' in value) return profileView(value as ProfileView)
   if ('role' in value && 'questions' in value && 'files' in value) return preparationView(value as ReturnType<typeof prepare>)
   if ('jobs' in value && 'total' in value && 'home' in value) return listView(value as JobList)

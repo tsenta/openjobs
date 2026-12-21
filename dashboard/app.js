@@ -132,8 +132,9 @@ function card(job) {
   foot.append(el('span', pay ? 'pay' : 'unknown', pay || source))
   const verdict = job.agent?.fit
   if (verdict) {
-    const chip = el('span', 'verdict ' + verdict.decision + (job.agent.stale ? ' stale' : ''), 'Agent ' + verdict.score + ' · ' + verdict.decision)
-    chip.title = 'Your agent\'s fit score and decision' + (job.agent.stale ? '. The résumé changed since.' : '')
+    const stale = job.agent.stale.includes('fit')
+    const chip = el('span', 'verdict ' + verdict.decision + (stale ? ' stale' : ''), 'Agent ' + verdict.score + ' · ' + verdict.decision)
+    chip.title = 'Your agent\'s fit score and decision' + (stale ? '. The résumé changed since.' : '')
     foot.append(chip)
   }
   if (job.notes) {
@@ -346,7 +347,8 @@ function showAgent(agent) {
   if (!agent) return
   const fit = agent.fit
   box.append(el('h3', '', fit ? 'Agent fit ' + fit.score + ' · ' + title(fit.decision) : 'Your agent\'s drafts'))
-  if (agent.stale) box.append(el('p', 'hint warn', 'The résumé changed after this was recorded. Ask your agent to check it again.'))
+  const labels = { fit: 'the evaluation', resume: 'the résumé draft', letter: 'the letter', interview: 'the interview prep' }
+  if (agent.stale.length) box.append(el('p', 'hint warn', 'The résumé changed after ' + agent.stale.map(name => labels[name]).join(', ') + ' was recorded. Ask your agent to check again.'))
   const group = (heading, items) => {
     if (!items.length) return
     box.append(el('h4', '', heading))

@@ -14,7 +14,7 @@ class RecordError extends Error {
   code = 'invalid_record'
   problems: string[]
   constructor(message: string, problems: string[] = []) {
-    super(message + (problems.length ? ' ' + problems.slice(0, 5).join(' ') : ''))
+    super(message + (problems.length ? ' ' + problems.slice(0, 5).join(' ') + (problems.length > 5 ? ' And ' + (problems.length - 5) + ' more.' : '') : ''))
     this.problems = problems
   }
 }
@@ -81,7 +81,7 @@ function parseDraft(value: unknown, name: Document): AgentDraft {
 
 // Compare words, not formatting: case, curly quotes, dashes, bullets and Markdown marks are ignored.
 export function plain(value: string) {
-  return ' ' + value.normalize('NFKC').toLowerCase()
+  return ' ' + value.normalize('NFKC').toLowerCase().replace(/\p{Cf}/gu, '')
     .replace(/[\u2018\u2019\u201b\u2032]/g, "'").replace(/[\u201c\u201d\u201f\u2033]/g, '"')
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/[*_`#>•·▪●◦]+/g, ' ')
@@ -95,28 +95,54 @@ export function quoted(resume: string, quote: string) {
   for (let at = resume.indexOf(needle); at !== -1; at = resume.indexOf(needle, at + 1)) {
     const before = resume[at - 1] ?? ' '
     const after = resume[at + needle.length] ?? ' '
-    if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)) return true
+    // "lead the migration" taken from "did not lead the migration" reverses its meaning.
+    const negated = /\b(?:not|never|no|without|n't)\s*$/.test(resume.slice(Math.max(0, at - 12), at))
+    if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after) && !negated) return true
   }
   return false
 }
 
+const MIN_QUOTE_WORDS = 3
+
 // Whole numbers and decimals, without thousands separators: "$1,200" and "1200" match, "30%" matches "30".
 export function numbers(value: string) {
-  return new Set([...value.normalize('NFKC').matchAll(/\d[\d,]*(?:\.\d+)?/g)].map(match => match[0].replace(/,(?=\d{3}\b)/g, '').replace(/,$/, '')))
+  return new Set([...value.normalize('NFKC').matchAll(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g)].map(match => match[0].replaceAll(',', '')))
 }
 
 export function resumeVersion(profile: Profile) {
   return createHash('sha256').update(profile.resume).digest('hex').slice(0, 12)
 }
 
+// Capitalized words that look like names (employers, schools, tools) and appear in neither the résumé
+// nor the posting. A heuristic, so it warns instead of refusing. The first word of a sentence counts
+// only when it has a second capital or a digit, as in "PhD" or "AWS".
+export function unknownNames(text: string, known: string) {
+  const found = new Set<string>()
+  for (const line of text.split('\n')) {
+    const words = line.replace(/^\s*(?:#+|[-*•]|\d+[.)])\s*/, '').split(/\s+/)
+    words.forEach((raw, i) => {
+      const word = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}+#]+$/gu, '').replace(/['’]s$/, '')
+      if (!/^\p{Lu}/u.test(word) || /^I(?:['’].*)?$/.test(word)) return
+      const opensSentence = i === 0 || /[.!?:]["”’)]*$/.test(words[i - 1] ?? '')
+      if (opensSentence && !/^\p{Lu}.*[\p{Lu}\p{N}]/u.test(word)) return
+      if (!known.includes(' ' + plain(word).trim() + ' ')) found.add(word)
+    })
+  }
+  return [...found]
+}
+
 function ground(input: {fit?: AgentFit, drafts: Partial<Record<Document, AgentDraft>>}, job: Job, profile: Profile) {
   const resume = plain(profile.resume)
   const known = numbers(profile.resume + ' ' + job.title + ' ' + job.company)
+  const context = plain([profile.resume, profile.name, job.title, job.company, job.description, job.location].join(' ').replace(/[^\p{L}\p{N}+#'’ ]+/gu, ' '))
   const problems: string[] = []
+  const warnings: string[] = []
   let quotes = 0
   const check = (quote: string, where: string) => {
     quotes++
-    if (!quoted(resume, quote)) problems.push(where + ' quotes text that is not in the résumé: "' + quote.slice(0, 80) + '".')
+    if (plain(quote).trim().split(' ').length < MIN_QUOTE_WORDS) {
+      problems.push(where + ' quotes fewer than ' + MIN_QUOTE_WORDS + ' words: "' + quote.slice(0, 80) + '". Quote the whole résumé phrase.')
+    } else if (!quoted(resume, quote)) problems.push(where + ' quotes text that is not in the résumé: "' + quote.slice(0, 80) + '".')
   }
   input.fit?.strengths.forEach((item, i) => check(item.evidence, 'fit.strengths[' + i + ']'))
   let checkedNumbers = 0
@@ -130,8 +156,10 @@ function ground(input: {fit?: AgentFit, drafts: Partial<Record<Document, AgentDr
       checkedNumbers++
       if (!known.has(value)) problems.push(name + '.text states the number ' + value + ', which the résumé does not.')
     }
+    const names = unknownNames(draft.text, context)
+    if (names.length) warnings.push(name + '.text names ' + names.slice(0, 10).join(', ') + ', found in neither the résumé nor the posting. Remove each one the person cannot back up.')
   }
-  return {problems, quotes, numbers: checkedNumbers}
+  return {problems, warnings, quotes, numbers: checkedNumbers}
 }
 
 export function parseRecord(raw: string) {
@@ -155,11 +183,22 @@ export function recordAgentWork(job: Job, profile: Profile, raw: string, now = n
   if (checked.problems.length) {
     throw new RecordError('Nothing was saved. Remove or fix each unsupported claim, then record again.', checked.problems)
   }
-  const agent: AgentRecord = {...job.agent, updatedAt: now, resumeVersion: resumeVersion(profile)}
+  // Each part remembers the résumé it was checked against, so keeping an older part keeps its staleness.
+  const version = resumeVersion(profile)
+  const agent: AgentRecord = {...job.agent, updatedAt: now}
   if (input.by) agent.by = input.by
-  if (input.fit) agent.fit = input.fit
-  Object.assign(agent, input.drafts)
-  return {agent, saved: [...(input.fit ? ['fit'] : []), ...Object.keys(input.drafts)], checked: {quotes: checked.quotes, numbers: checked.numbers}}
+  else delete agent.by
+  if (input.fit) agent.fit = {...input.fit, resumeVersion: version}
+  for (const [name, draft] of Object.entries(input.drafts)) agent[name as Document] = {...draft, resumeVersion: version}
+  return {
+    agent, saved: [...(input.fit ? ['fit'] : []), ...Object.keys(input.drafts)],
+    checked: {quotes: checked.quotes, numbers: checked.numbers}, warnings: checked.warnings,
+  }
+}
+
+export function staleParts(agent: AgentRecord, profile: Profile) {
+  const version = resumeVersion(profile)
+  return (['fit', ...DOCUMENTS] as const).filter(name => agent[name] && agent[name].resumeVersion !== version)
 }
 
 // The compact form used by list, export and the dashboard card.
@@ -169,13 +208,13 @@ export function agentSummary(job: Job, profile: Profile) {
   return {
     score: agent.fit?.score, decision: agent.fit?.decision,
     drafts: DOCUMENTS.filter(name => agent[name]),
-    stale: agent.resumeVersion !== resumeVersion(profile), updatedAt: agent.updatedAt,
+    stale: staleParts(agent, profile).length > 0, updatedAt: agent.updatedAt,
   }
 }
 
 export const recordHelp = {
   input: {
-    by: 'Optional label for the agent, such as "Claude Code".',
+    by: 'Optional label for the agent, such as "Claude Code". Replaced on every record.',
     fit: {
       score: '0 to 100, your judgment of fit',
       decision: 'apply or skip',
@@ -187,9 +226,16 @@ export const recordHelp = {
     letter: {text: 'The cover letter in plain text', claims: [{claim: 'A statement in the letter', evidence: 'The exact résumé quote it rests on'}]},
     interview: {text: 'Interview prep in Markdown', claims: '[optional, same shape]'},
   },
+  merge: 'A part you include replaces the stored one. Parts you leave out are kept. Each part is marked stale when the résumé changes after it was checked.',
+  limits: {
+    record: '200,000 characters', 'resume.text': '20,000 characters', 'letter.text': '8,000 characters', 'interview.text': '20,000 characters',
+    claims: '80 per draft', 'fit.reasons': '1 to 8', 'fit.strengths': 15, 'fit.gaps': 15, evidence: 'at least 3 words, up to 1,000 characters',
+  },
   checks: [
-    'Every evidence quote must appear in the stored résumé, ignoring case, spacing, quotes and Markdown marks.',
-    'Every number in resume.text and letter.text must appear in the résumé, the job title or the company name.',
+    'Every evidence quote must appear in the stored résumé as whole words, ignoring case, spacing, quotes and Markdown marks, and not right after "not", "never", "no" or "without".',
+    'Every number written in digits in resume.text and letter.text must appear in the résumé, the job title or the company name. Numbers written as words are not checked.',
     'A failed check saves nothing and lists each problem.',
+    'Capitalized names in resume.text and letter.text found in neither the résumé nor the posting are listed as warnings. They do not block saving.',
+    'Nothing checks that the claims cover every statement in a draft, or that a claim says no more than its quote. Read every draft.',
   ],
 }

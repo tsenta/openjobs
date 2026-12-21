@@ -30,7 +30,7 @@ Without an agent, or when the person wants no AI, the keyword match and `openjob
 - Never invent or inflate an employer, title, date, degree, certification, tool, number, team size, scope or result. Do not turn "helped with" into "led", round a number, or merge two roles.
 - You may select, reorder, shorten and rephrase within the same meaning, and use the posting's name for a tool the résumé shows under another spelling (Postgres and PostgreSQL).
 - A requirement the résumé does not show is a gap. Say so to the person. Never cover it in a draft.
-- Check every draft in two steps. First keep a claims list: for each statement about the person, the exact résumé text it rests on, copied character for character. Delete or soften any statement with no quote. Then run `openjobs record ID FILE.json --check`. It rejects any quote missing from the résumé and any number in a résumé or letter that the résumé, job title or company name does not contain. It cannot tell whether a claim says more than its quote, so read each pair again yourself before you record.
+- Check every draft in two steps. First keep a claims list: for each statement about the person, the exact résumé text it rests on, at least three words copied character for character. Delete or soften any statement with no quote. Then run `openjobs record ID FILE.json --check`. It rejects a quote missing from the résumé and a number written in digits in a résumé or letter that the résumé, job title or company name does not contain. It warns about capitalized names found in neither the résumé nor the posting: remove each one the person cannot back up. It cannot tell whether your claims cover every sentence, or whether a claim says more than its quote, and it does not read numbers written as words. That part is yours: read every sentence against the résumé before you record.
 
 ## Record your results
 
@@ -55,7 +55,7 @@ Write the record as JSON in a private folder outside any repository, or pipe it 
 - `openjobs record ID FILE.json --check --json` validates and saves nothing. Fix every listed problem, then run it without `--check`.
 - `openjobs record ID --clear` removes the stored record.
 - `openjobs help record --json` shows the full shape and limits.
-- `list` and `show` print your score and decision beside the keyword match, `show` prints the drafts, and the dashboard shows both. A record checked against an older résumé is marked as changed since. Evaluate it again.
+- `list` and `show` print your score and decision beside the keyword match, `show` prints the drafts, and the dashboard shows both. JSON export keeps only the score, decision and which drafts exist. Each part checked against an older résumé is marked as changed since. Check it again.
 
 ## Optional hosted actions
 

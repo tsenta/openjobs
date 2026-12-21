@@ -124,15 +124,15 @@ test('the dashboard shows the agent record read-only and never leaks its résum�
   assert.equal(job.agent, undefined)
   updateState(home, state => {
     const raw = JSON.stringify({by: 'Agent', fit: {score: 77, decision: 'apply', reasons: ['SQL reports'], strengths: [{requirement: 'SQL', evidence: 'Built reports in SQL'}], gaps: []},
-      letter: {text: 'Dear Yellowline team,', claims: [{claim: 'SQL', evidence: 'reports in SQL'}]}})
+      letter: {text: 'Dear Yellowline team,', claims: [{claim: 'SQL', evidence: 'Built reports in SQL'}]}})
     state.jobs[0]!.agent = recordAgentWork(state.jobs[0]!, state.profile, raw).agent
   })
   const [shown] = (await (await api()).json()).jobs
-  assert.deepEqual([shown.agent.fit.score, shown.agent.letter, shown.agent.stale, shown.agent.by], [77, 'Dear Yellowline team,', false, 'Agent'])
+  assert.deepEqual([shown.agent.fit.score, shown.agent.letter, shown.agent.stale, shown.agent.by], [77, 'Dear Yellowline team,', [], 'Agent'])
   assert.equal(shown.agent.resumeVersion, undefined)
   const response = await api('PATCH', { id: shown.id, version: shown.version, status: 'shortlisted', agent: null })
   assert.equal(response.status, 200)
   assert.equal(readState(home).jobs[0]!.agent?.fit?.score, 77)
   updateState(home, state => { state.profile.resume = 'A different résumé.' })
-  assert.equal((await (await api()).json()).jobs[0].agent.stale, true)
+  assert.deepEqual((await (await api()).json()).jobs[0].agent.stale, ['fit', 'letter'])
 })

@@ -2,7 +2,7 @@
 
 **Your AI agent finds jobs, judges fit, writes the materials, and can actually submit the application.**
 
-OpenJobs gives the agent you already use (Claude Code, Codex, Cursor or OpenClaw) your résumé, a job list and a tracker on your computer. With a Tsenta account it can also hand an application to Tsenta's hosted service, which fills in the employer's form and submits it, with no browser running on your machine. Everything else is free and needs no account.
+OpenJobs gives the agent you already use (Claude Code, Codex, Cursor or OpenClaw) your résumé, a job list and a tracker on your computer. With a Tsenta account it can also hand an application to Tsenta's hosted service, which fills in the employer's form and submits it, with no browser running on your machine. Everything else, apart from searching the Tsenta jobs database, is free and needs no account.
 
 ## What only OpenJobs does: hosted submission
 
@@ -117,7 +117,7 @@ Each command installs project-local instructions and guides, keeps your edits, a
 3. **Tailors your résumé and writes a cover letter** for a job you pick ([guide](skills/openjobs/references/tailor.md)).
 4. **Prepares you for the interview**: likely questions, stories from your résumé, honest answers for the gaps, and a mock interview ([guide](skills/openjobs/references/interview.md)).
 
-It stores the results with `openjobs record JOB_ID FILE.json`, so `list`, `show` and the dashboard display them beside the keyword match. Every claim must come from your résumé. The agent keeps a list pairing each statement about you with the exact résumé text behind it, and `record` refuses to save when a quote is not in your résumé or a résumé or letter states a number your résumé does not. `--check` runs those checks without saving. They catch invented quotes and numbers, not overstatement, so read every draft before you send it.
+It stores the results with `openjobs record JOB_ID FILE.json`, so `list`, `show` and the dashboard display them beside the keyword match. Every claim must come from your résumé. The agent keeps a list pairing each statement about you with the exact résumé text behind it, and rereads each draft against your résumé. `record` then refuses to save when a quoted line is not in your résumé, or when a résumé or letter states a number in digits that your résumé does not, and it warns about names that appear in neither your résumé nor the posting. `--check` runs those checks without saving. They are a safety net, not proof: they cannot tell whether a sentence says more than your résumé does, so read every draft before you send it.
 
 Try it in a checkout:
 

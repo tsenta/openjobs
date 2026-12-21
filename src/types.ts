@@ -44,6 +44,8 @@ export interface Job {
 }
 
 export interface AgentFit {
+  /** A hash of the résumé this part was checked against. A new résumé makes it stale. */
+  resumeVersion?: string
   score: number
   decision: 'apply' | 'skip'
   reasons: string[]
@@ -52,6 +54,7 @@ export interface AgentFit {
 }
 
 export interface AgentDraft {
+  resumeVersion?: string
   text: string
   claims: {claim: string, evidence: string}[]
 }
@@ -63,8 +66,6 @@ export interface AgentRecord {
   letter?: AgentDraft
   interview?: AgentDraft
   updatedAt: string
-  /** A hash of the résumé the record was checked against. A new résumé makes it stale. */
-  resumeVersion: string
 }
 
 export interface State {

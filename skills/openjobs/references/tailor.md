@@ -26,10 +26,10 @@ Before you write, ask the person about anything you would need that the résumé
 
 ## Check before you record
 
-1. Build the claims list for each draft: every statement about the person, with the exact résumé text that supports it as `evidence`. The interview prep may omit claims, but the résumé and letter need at least one.
+1. Build the claims list for each draft: every statement about the person, with the exact résumé text that supports it as `evidence`, at least three words long. The interview prep may omit claims, but the résumé and letter need at least one.
 2. Delete or soften each statement that has no quote.
-3. Run `openjobs record ID drafts.json --check --json`. It fails on a quote missing from the résumé and on a number in the résumé or letter that the résumé does not contain. Fix each problem and run it again.
-4. Read each claim beside its quote as a skeptical recruiter would. If the claim says more than the quote, cut it back.
+3. Run `openjobs record ID drafts.json --check --json`. It fails on a quote missing from the résumé and on a number written in digits that the résumé does not contain, and warns about names found in neither the résumé nor the posting. Fix each problem, resolve each warning, and run it again.
+4. The check cannot see a sentence you left off the claims list, a number written as a word, or a claim that says more than its quote. Read every sentence of both drafts against the résumé as a skeptical recruiter would, and cut back anything the résumé does not say.
 5. Show the person both drafts and tell them which gaps you left out and why. Record with `openjobs record ID drafts.json` once the check passes. Run `openjobs track ID prepared` only after the person says they approve, never in the same turn you wrote the drafts.
 
 ```json

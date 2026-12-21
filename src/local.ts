@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { readFileSync } from 'node:fs'
-import { agentSummary, recordAgentWork } from './agent.ts'
+import { agentSummary, recordAgentWork, staleParts } from './agent.ts'
 import { asText } from './handoff.ts'
 import { searchFeed } from './feeds.ts'
 import { catalogEnvironment, searchCatalog } from './catalog.ts'
@@ -47,13 +47,11 @@ function recordCommand(argv: string[], home: string) {
   const [id, input] = args
   if (has('clear')) {
     if (input || has('check')) throw new Error('Use --clear on its own: openjobs record ID --clear.')
-    getJob(readState(home), id, home)
+    if (!getJob(readState(home), id, home).agent) return {id, cleared: false, message: 'This job has no agent record.'}
     const state = updateState(home, state => {
       const job = getJob(state, id, home)
-      if (job.agent) {
-        delete job.agent
-        job.updatedAt = new Date().toISOString()
-      }
+      delete job.agent
+      job.updatedAt = new Date().toISOString()
     })
     return {id, cleared: true, job: summary(getJob(state, id, home), state.profile)}
   }
@@ -61,8 +59,9 @@ function recordCommand(argv: string[], home: string) {
   const raw = readRecord(input)
   if (has('check')) {
     const state = readState(home)
-    const {saved, checked} = recordAgentWork(getJob(state, id, home), state.profile, raw)
-    return {id, valid: true, saved: [], wouldSave: saved, checked, next: 'Checks passed. Run the same command without --check to save.'}
+    const {saved, checked, warnings} = recordAgentWork(getJob(state, id, home), state.profile, raw)
+    return {id, valid: true, saved: [], wouldSave: saved, checked, warnings,
+      next: warnings.length ? 'Checks passed with warnings. Resolve each one, then run the same command without --check.' : 'Checks passed. Run the same command without --check to save.'}
   }
   getJob(readState(home), id, home)
   let result!: ReturnType<typeof recordAgentWork>
@@ -73,12 +72,12 @@ function recordCommand(argv: string[], home: string) {
     job.updatedAt = result.agent.updatedAt
   })
   const job = getJob(state, id, home)
-  const next = result.saved.some(name => name !== 'fit') && ['saved', 'shortlisted'].includes(job.status)
+  const next = result.saved.some(name => name === 'resume' || name === 'letter') && ['saved', 'shortlisted'].includes(job.status)
     ? 'Show the drafts to the person. Once they approve, run openjobs track ' + id + ' prepared.'
     : job.agent?.fit?.decision === 'apply' && job.status === 'saved'
       ? 'If the person agrees, run openjobs track ' + id + ' shortlisted.'
       : 'Run openjobs show ' + id + ' to read the stored record.'
-  return {id, valid: true, saved: result.saved, checked: result.checked, job: summary(job, state.profile), next}
+  return {id, valid: true, saved: result.saved, checked: result.checked, warnings: result.warnings, job: summary(job, state.profile), next}
 }
 
 function save(home: string, incoming: JobInput[]) {
@@ -199,7 +198,7 @@ export async function localCommand(command: string, argv: string[], home: string
       const { args } = options(argv, [], [], 1, 1)
       const state = readState(home)
       const job = getJob(state, args[0], home)
-      return job.agent ? {...job, agentStale: agentSummary(job, state.profile)?.stale} : job
+      return job.agent ? {...job, agentStale: staleParts(job.agent, state.profile)} : job
     }
     case 'record':
       return recordCommand(argv, home)
@@ -219,7 +218,9 @@ export async function localCommand(command: string, argv: string[], home: string
       const format = flags.format ?? 'json'
       if (!['csv', 'json', 'text'].includes(format)) throw new Error('Use --format json, csv, or text.')
       if (format === 'text') flags.limit = String(integer(flags.limit ?? '5', '--limit', 1, 5))
-      const { jobs } = selectJobs(home, flags)
+      const { jobs: selected, profile } = selectJobs(home, flags)
+      // Drafts can hold contact details. JSON export keeps the agent's summary; show ID prints the drafts.
+      const jobs = format !== 'json' ? selected : selected.map(job => job.agent ? {...job, agent: agentSummary(job, profile)} as unknown as Job : job)
       const output = format === 'text' ? asText(jobs) : format === 'csv' ? asCsv(jobs) : JSON.stringify(jobs, null, 2) + '\n'
       if (!flags.out) return format === 'json' ? jobs : output
       writeNew(resolve(flags.out), output)
