@@ -4,10 +4,19 @@ type Entry = Record<string, unknown>
 const object = (value: unknown): Entry =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Entry : {}
 const text = (value: unknown) => typeof value === 'string' ? value : ''
-const plain = (html: unknown) => text(html)
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]{1,500}>/g, ' ')
-  .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&')
-  .replace(/\s+/g, ' ').trim()
+const NAMED: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', bull: '•', middot: '·', copy: '©', reg: '®', trade: '™',
+}
+// One layer of HTML character references. An unknown name or an invalid code point stays as written.
+const decode = (value: string) => value.replace(/&(#\d{1,7}|#x[0-9a-f]{1,6}|[a-z]{2,8});/gi, (whole, ref: string) => {
+  if (ref[0] !== '#') return Object.hasOwn(NAMED, ref) ? NAMED[ref] : whole
+  const code = /^#x/i.test(ref) ? parseInt(ref.slice(2), 16) : Number(ref.slice(1))
+  return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : whole
+})
+// Greenhouse escapes its HTML, so text inside a tag arrives escaped twice (&amp;amp;). Decode the markup,
+// drop the tags, then decode the text. Unescaped HTML from Lever and Ashby passes through the same steps.
+const plain = (html: unknown) => decode(decode(text(html)).replace(/<[^>]{1,500}>/g, ' ')).replace(/\s+/g, ' ').trim()
 
 // Connectors use the publishers' public job feeds. No résumé or profile data is sent.
 interface Feed {
