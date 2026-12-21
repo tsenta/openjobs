@@ -220,6 +220,18 @@ test('board search ranks title matches before description matches, then applies 
   assert.deepEqual(await titles('', 2), ['Account Executive', 'Sales Lead'])
 })
 
+test('board search counts a role posted in several cities once, with every location', async () => {
+  const post = (id: string, title: string, city: string) =>
+    ({absolute_url: `https://example.invalid/jobs/${id}`, title, location: {name: city}, content: 'Build it'})
+  const request: typeof fetch = async () => Response.json({jobs: [
+    post('1', 'Backend Engineer', 'Austin, TX'), post('2', 'Backend Engineer', 'Denver, CO'),
+    post('3', 'Backend engineer ', 'Austin, TX'), post('4', 'Data Engineer', 'Denver, CO'),
+  ]})
+  const jobs = await searchFeed('greenhouse', 'ABC', 'engineer', 2, request)
+  assert.deepEqual(jobs.map(job => [job.title, job.location]), [['Backend Engineer', 'Austin, TX; Denver, CO'], ['Data Engineer', 'Denver, CO']])
+  assert.equal((jobs as {merged?: number}).merged, 2)
+})
+
 function pdfFixture() {
   const stream = 'BT /F1 10 Tf 72 720 Td (Riley Chen) Tj 0 -20 Td (riley@example.invalid) Tj ET'
   const records = [

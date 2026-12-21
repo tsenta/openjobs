@@ -394,8 +394,8 @@ test('openjobs login: an agent sends the link, then verifies, accepts the terms 
 
   // Credit that runs out on page two keeps and saves the paid jobs from page one.
   queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 0 },
-    { jobs: [{ listingId: 'm1', url: 'https://boards.example.invalid/m1', title: 'Engineer', companyName: 'Example' },
-      { listingId: 'm2', url: 'https://boards.example.invalid/m2', title: 'Engineer', companyName: 'Example' }], pagination: { hasMore: true, nextCursor: 'c1' } },
+    { jobs: [{ listingId: 'm1', url: 'https://boards.example.invalid/m1', title: 'Backend Engineer', companyName: 'Example' },
+      { listingId: 'm2', url: 'https://boards.example.invalid/m2', title: 'Frontend Engineer', companyName: 'Example' }], pagination: { hasMore: true, nextCursor: 'c1' } },
     Response.json({ code: 'out_of_credits' }, { status: 402 }), { plan: 'pay_as_you_go', freeRemaining: 0, remaining: 0 })
   const partial = await localCommand('search', ['engineer', '--limit', '10'], home) as Record<string, unknown>
   assert.equal(partial.added, 2)

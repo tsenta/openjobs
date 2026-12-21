@@ -3,11 +3,11 @@ import type { prepare } from './prepare.ts'
 import type { ImportIssue } from './files.ts'
 import type { agentSummary } from './agent.ts'
 
-type JobRow = Omit<Job, 'agent'> & {agent?: ReturnType<typeof agentSummary>}
+type JobRow = Omit<Job, 'agent'> & {agent?: ReturnType<typeof agentSummary>, new?: boolean}
 
 type JobList = {
   home: string, total: number, jobs: JobRow[], next?: string, added?: number, duplicates?: number,
-  skipped?: number, issues?: ImportIssue[], workspaceTotal?: number,
+  skipped?: number, issues?: ImportIssue[], workspaceTotal?: number, matched?: number, merged?: number,
   jobsUsage?: Record<string, unknown>, limited?: string, stoppedReason?: string,
 }
 
@@ -82,13 +82,16 @@ function profileView(result: ProfileView) {
 function listView(result: JobList) {
   return [
     'OpenJobs   ·   ' + result.home,
-    result.added === undefined ? undefined : `${result.added} added · ${result.duplicates} already saved`,
+    result.added === undefined ? undefined
+      : (result.matched === undefined ? '' : `${result.matched} matched · `) + `${result.added} added · ${result.duplicates} already saved`,
+    result.merged ? `${result.merged} ${result.merged === 1 ? 'posting' : 'postings'} of the same roles in other locations merged, their locations added` : '',
     result.skipped ? `${result.skipped} skipped · first ${result.issues?.length} listed` : '',
     ...result.issues?.map(item => 'Line ' + item.line + '   ' + item.reason) ?? [],
     result.workspaceTotal === undefined ? result.total + ' total'
       : `${result.jobs.length} shown · ${result.total} matching · ${result.workspaceTotal} total`,
     ...result.jobs.map(job =>
-      [job.id, String(job.score).padStart(3) + '%', job.status.padEnd(11), role(job) + (job.agent?.score === undefined ? '' : '  ·  ' + agentFit(job.agent, job.agent.stale))].join('  ')),
+      [job.id, String(job.score).padStart(3) + '%', job.status.padEnd(11), role(job) + (job.agent?.score === undefined ? '' : '  ·  ' + agentFit(job.agent, job.agent.stale)) +
+        (job.new === undefined ? '' : (job.location ? '  ·  ' + job.location : '') + (job.new ? '  ·  new' : '  ·  already saved'))].join('  ')),
     result.limited,
     result.stoppedReason,
     usageLine(result.jobsUsage),

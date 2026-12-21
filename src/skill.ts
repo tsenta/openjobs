@@ -22,6 +22,7 @@ const shipped: Record<string, Set<string>> = {
     '25f4f1fcccefe9d0e248c005823b44743dc5aec8ba3d6ca0969663890887e6b9', // 0.1.3
     '9fd42d345cecbf47d6cb4dbf496a20f9bc997df0a7d62fb11bb20189cad8f053', // 0.1.4 and 0.1.5
     '24c7f5f8932011ff8e268c5a19221b669de49ff61cf6c016d8dedf51728a3174', // 0.1.6
+    '0e125d3d9b66b06f746e09f686f6e00e7a9cd5009b75e79c7a1b67b961bbed50', // 0.1.7
   ]),
   'references/evaluate.md': new Set([
     '7e367a21d5b4f9823fd4974defd417034e3831d0f6f01c2e537c626d7cf6c650', // 0.1.3

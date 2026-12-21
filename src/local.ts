@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs'
 import { agentSummary, recordAgentWork, staleParts } from './agent.ts'
 import { asText } from './handoff.ts'
 import { searchFeed } from './feeds.ts'
-import { catalogEnvironment, catalogUsage, type CatalogFilters, FREE_JOBS_PER_SEARCH, searchCatalog, type SearchStop } from './catalog.ts'
+import { catalogEnvironment, catalogUsage, type CatalogFilters, FREE_JOBS_PER_SEARCH, retrying, searchCatalog, type SearchStop } from './catalog.ts'
 import { accountFor, client } from './cloud-transport.ts'
 import { asCsv, integer, readJobs, resumeProfile, writeNew, type ImportIssue } from './files.ts'
-import { addJobs, getJob, rerank, trackJob, validateStatus, type JobInput } from './jobs.ts'
+import { addJobs, collapseRoles, getJob, rerank, trackJob, validateStatus, type JobInput } from './jobs.ts'
 import { prepare } from './prepare.ts'
 import { readState, updateState } from './store.ts'
 import type { Job, Profile } from './types.ts'
@@ -121,6 +121,24 @@ function save(home: string, incoming: JobInput[]) {
     total: state.jobs.length, jobs: jobs.map(job => summary(job, state.profile))}
 }
 
+// A search lists every job it matched, in the source's order, each marked new or already saved, so a repeat search
+// still shows all of them. The same role in several cities is one job, saved once with every location.
+function saveSearch(home: string, found: JobInput[] & {merged?: number}) {
+  const incoming = collapseRoles(found)
+  const merged = (found.merged ?? 0) + (incoming.merged ?? 0)
+  let result: ReturnType<typeof addJobs> = {added: 0, duplicates: 0, landed: []}
+  let known = new Set<string>()
+  const state = updateState(home, state => {
+    known = new Set(state.jobs.map(job => job.id))
+    result = addJobs(state, incoming, {sameRole: true})
+  })
+  const byId = new Map(state.jobs.map(job => [job.id, job]))
+  const jobs = [...new Set(result.landed)].flatMap(id => byId.has(id) ? [byId.get(id)!] : [])
+  return {home, matched: jobs.length, added: result.added, duplicates: incoming.length - result.added,
+    ...(result.updated && {descriptionsAdded: result.updated}), ...(merged && {merged}),
+    total: state.jobs.length, jobs: jobs.map(job => ({...summary(job, state.profile), new: !known.has(job.id)}))}
+}
+
 async function profileCommand(command: string, args: string[], home: string) {
   const { flags, has } = options(args,
     ['resume', 'name', 'email', 'phone', 'keywords', 'location', 'min-salary'], ['remote', 'onsite', 'full'], 0, 0)
@@ -231,13 +249,13 @@ export async function localCommand(command: string, argv: string[], home: string
       if (source !== 'tsenta') {
         if (has('details') || has('can-apply') || has('live') || has('sandbox') || has('remote') || catalogFilterOptions.some(key => flags[key]))
           throw new Error('--details, --can-apply, --live, --sandbox, --remote, --country, --state, --city, --workplace, --seniority, --sponsorship and --days apply only to the Tsenta jobs database.')
-        return {source, ...save(home, await searchFeed(source, flags.board ?? '', args[0] ?? '', limit))}
+        return {source, ...saveSearch(home, await searchFeed(source, flags.board ?? '', args[0] ?? '', limit))}
       }
       if (flags.board) throw new Error('--board applies to --source greenhouse, lever or ashby.')
       if (has('live') && has('sandbox')) throw new Error('Choose either --live or --sandbox.')
       const filters = catalogFilters(flags, has('remote'))
       const env = catalogEnvironment(home, has('live') ? 'live' : has('sandbox') ? 'sandbox' : undefined)
-      const api = client(env, accountFor(home, env))
+      const api = retrying(client(env, accountFor(home, env)))
       // While free searches remain, ask for one page of at most 50 jobs, which is what a free search returns.
       const before = await catalogUsage(api)
       const free = typeof before?.freeRemaining === 'number' && before.freeRemaining > 0
@@ -247,7 +265,7 @@ export async function localCommand(command: string, argv: string[], home: string
         if (error?.cloudFailure?.code !== 'out_of_credits') throw error
         throw Object.assign(new Error(outOfCredit(before, env)), {code: 'out_of_credits', cloudFailure: error.cloudFailure})
       })
-      const saved = save(home, jobs)
+      const saved = saveSearch(home, jobs)
       return {source, environment: env, ...saved, jobsUsage: await catalogUsage(api),
         ...(free && limit > perSearch && {limited: `A free search returns up to ${perSearch} jobs.`}),
         ...(jobs.stopped && {stopped: jobs.stopped, stoppedReason: stopReason(jobs.stopped, env)})}

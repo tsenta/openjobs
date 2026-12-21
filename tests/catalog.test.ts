@@ -5,11 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catalogEnvironment, catalogJob, searchCatalog } from '../src/catalog.ts'
+import { catalogEnvironment, catalogJob, catalogQuery, retrying, searchCatalog } from '../src/catalog.ts'
+import { fitLocation, mergeLocations } from '../src/jobs.ts'
+import { localView } from '../src/cli-format.ts'
 import { localCommand } from '../src/local.ts'
 
+// Each row is its own role. Rows that share a title and company are one role posted in several places.
 const row = (id: string, extra: Record<string, unknown> = {}) => ({
-  listingId: id, url: `https://boards.example.invalid/jobs/${id}`, title: 'Data Scientist', companyName: 'Example Co',
+  listingId: id, url: `https://boards.example.invalid/jobs/${id}`, title: `Data Scientist ${id}`, companyName: 'Example Co',
   roleFamily: 'DATA_SCIENCE', seniorityLevel: 'SENIOR', jobType: 'EXPERIENCED', employmentType: 'FULL_TIME',
   workplaceType: 'REMOTE', locations: ['Remote, United States'], sponsorship: 'SPONSORS',
   salaryMin: 150000, salaryMax: 190000, salaryCurrency: 'USD', salaryPeriod: 'YEAR', ...extra,
@@ -230,4 +233,163 @@ test('a refusal after jobs were returned keeps them: paging stops, and a failed 
   assert.doesNotMatch(described[1].description ?? '', /Build models/)
   assert.ok(!reads.includes('/partner/catalog/jobs/d3'))
   assert.deepEqual(described.stopped, { status: 402, code: 'out_of_credits', after: 1, detailsSkipped: true })
+})
+
+// Runs a CLI command in this process against a mocked Tsenta API, signed in with a sandbox key.
+async function withTsenta<T>(answer: (url: URL) => Response | Promise<Response>, run: () => Promise<T>) {
+  const saved = { fetch: globalThis.fetch, key: process.env.TSENTA_PARTNER_KEY, config: process.env.XDG_CONFIG_HOME }
+  const config = mkdtempSync(join(tmpdir(), 'openjobs-catalog-config-'))
+  globalThis.fetch = (async (url: string | URL) => answer(new URL(String(url)))) as typeof fetch
+  process.env.TSENTA_PARTNER_KEY = 'sk_test_' + 'k'.repeat(43)
+  process.env.XDG_CONFIG_HOME = config
+  try {
+    return await run()
+  } finally {
+    globalThis.fetch = saved.fetch
+    for (const [name, value] of [['TSENTA_PARTNER_KEY', saved.key], ['XDG_CONFIG_HOME', saved.config]] as const) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
+    rmSync(config, { recursive: true, force: true })
+  }
+}
+
+type SearchResult = { matched: number, added: number, duplicates: number, merged?: number, jobs: { listingId?: string, location: string, new: boolean, id: string }[] }
+
+test('a repeat search lists every job it matched, each marked new or already saved', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-repeat-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  let ids = ['r1', 'r2', 'r3']
+  const answer = (url: URL) => url.pathname.endsWith('/catalog/usage')
+    ? Response.json({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 90, freeJobsPerSearch: 50 })
+    : Response.json({ jobs: ids.map(id => row(id)), pagination: { hasMore: false, nextCursor: null } })
+  const first = await withTsenta(answer, () => localCommand('search', ['data scientist', '--limit', '15'], home)) as SearchResult
+  assert.deepEqual([first.matched, first.added, first.duplicates], [3, 3, 0])
+  assert.ok(first.jobs.every(job => job.new))
+  ids = ['r2', 'r4', 'r1', 'r3', 'r5']
+  const again = await withTsenta(answer, () => localCommand('search', ['data scientist', '--limit', '15'], home)) as SearchResult
+  // Every match, in the order the jobs database ranked them, not only the two new ones.
+  assert.deepEqual(again.jobs.map(job => [job.listingId, job.new]), [['r2', false], ['r4', true], ['r1', false], ['r3', false], ['r5', true]])
+  assert.deepEqual([again.matched, again.added, again.duplicates], [5, 2, 3])
+  const human = localView(again) ?? ''
+  assert.match(human, /5 matched · 2 added · 3 already saved/)
+  assert.match(human, /Data Scientist r2 · Example Co {2}· {2}Remote, United States {2}· {2}already saved/)
+  assert.match(human, /Data Scientist r4 · Example Co {2}· {2}Remote, United States {2}· {2}new/)
+  // import still lists only what it added.
+  const imported = await localCommand('import', ['https://boards.example.invalid/jobs/r1', 'https://boards.example.invalid/jobs/i1'], home) as SearchResult
+  assert.deepEqual([imported.added, imported.duplicates, imported.jobs.length, imported.matched], [1, 1, 1, undefined])
+})
+
+test('the same role posted in several cities is one job with every location, and its other postings cost no detail reads', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-cities-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  const city = (id: string, place: string, extra: Record<string, unknown> = {}) =>
+    row(id, { title: 'Backend Engineer', companyName: 'Acme', locations: [place], workplaceType: 'ONSITE', ...extra })
+  let page = [
+    city('a1', 'Austin, TX'), city('a2', 'Denver, CO'), city('a3', 'Austin, TX', { title: 'Backend engineer,' }),
+    city('b1', 'Austin, TX', { companyName: 'Other Co' }),
+    city('c1', 'Boston, MA', { url: 'https://careers.acme.invalid/jobs/c1' }),
+    city('a4', 'Seattle, WA'),
+  ]
+  const reads: string[] = []
+  const answer = (url: URL) => {
+    if (url.pathname.endsWith('/catalog/usage')) return Response.json({ plan: 'pay_as_you_go', freeRemaining: 0 })
+    if (url.pathname.startsWith('/api/v1/partner/catalog/jobs/')) {
+      reads.push(url.pathname.split('/').pop()!)
+      return Response.json({ jobSummary: 'Build the API.' })
+    }
+    return Response.json({ jobs: page, pagination: { hasMore: false, nextCursor: null } })
+  }
+  const found = await withTsenta(answer, () => localCommand('search', ['backend engineer', '--limit', '15', '--details'], home)) as SearchResult
+  assert.deepEqual(found.jobs.map(job => [job.listingId, job.location]), [
+    ['a1', 'Austin, TX; Denver, CO; Seattle, WA'], ['b1', 'Austin, TX'], ['c1', 'Boston, MA']])
+  assert.equal(found.merged, 3)
+  // Only the postings kept are read, so the other cities cost nothing more.
+  assert.deepEqual(reads, ['a1', 'b1', 'c1'])
+  const human = localView(found) ?? ''
+  assert.match(human, /3 postings of the same roles in other locations merged/)
+
+  // A later search that ranks another city's posting first finds the role already saved, and adds the new city.
+  page = [city('a5', 'Chicago, IL'), city('a2', 'Denver, CO')]
+  const later = await withTsenta(answer, () => localCommand('search', ['backend engineer', '--limit', '15'], home)) as SearchResult
+  assert.deepEqual(later.jobs.map(job => [job.id, job.new]), [[found.jobs[0].id, false]])
+  assert.deepEqual([later.added, later.duplicates, later.merged], [0, 1, 1])
+  assert.equal(later.jobs[0].location, 'Austin, TX; Denver, CO; Seattle, WA; Chicago, IL')
+  const { readState } = await import('../src/store.ts')
+  assert.equal(readState(home).jobs.length, 3)
+
+  // A saved job keeps at most 200 characters of places, and says how many more there are.
+  const many = fitLocation(mergeLocations(...Array.from({ length: 40 }, (_, i) => `City Number ${i}, ST`)))
+  assert.ok(many.length <= 200)
+  assert.match(many, /^City Number 0, ST; .*; City Number 8, ST; and 31 more$/)
+  assert.equal(fitLocation(mergeLocations(many, 'City Number 1, ST')), many)
+  assert.equal(fitLocation('Austin;Denver'), 'Austin;Denver')
+})
+
+test('rate limited and timed out reads are tried again, at most 3 times and 20s, and nothing that may have been charged is', async () => {
+  const refused = (status: number, code: string, retryAfterSeconds?: number) =>
+    Object.assign(new Error(`Tsenta HTTP ${status} ${code}.`), { cloudFailure: { status, code, retryAfterSeconds } })
+  const run = async (failures: Error[], path = '/partner/catalog/jobs?q=x', options?: { method: string }) => {
+    const waits: number[] = []
+    let calls = 0
+    const api = retrying(async () => {
+      calls++
+      const failure = failures.shift()
+      if (failure) throw failure
+      return { ok: true }
+    }, { sleep: async ms => { waits.push(ms) }, random: () => 0.5 })
+    const result = await api(path, options).catch((error: Error & { cloudFailure?: unknown }) => error)
+    return { result, waits, calls }
+  }
+  // Retry-After is followed.
+  assert.deepEqual(await run([refused(429, 'rate_limited', 2)]), { result: { ok: true }, waits: [2000], calls: 2 })
+  // Without it: about 1s, then 2s.
+  assert.deepEqual(await run([refused(503, 'catalog_query_timeout'), refused(429, 'request_failed')]), { result: { ok: true }, waits: [1000, 2000], calls: 3 })
+  // Three refusals end with a clear error that keeps the failure for the search's own handling.
+  const out = await run([refused(429, 'rate_limited', 1), refused(429, 'rate_limited', 1), refused(429, 'rate_limited', 30)])
+  assert.equal(out.calls, 3)
+  assert.match(String((out.result as Error).message), /^Tsenta HTTP 429 rate_limited: Tsenta's rate limit still refused this after 3 tries\. Wait 30s, then search again\. Refused requests are not charged\./)
+  assert.deepEqual((out.result as { cloudFailure?: unknown }).cloudFailure, { status: 429, code: 'rate_limited', retryAfterSeconds: 30, tries: 3 })
+  // A wait past the 20s budget is not made.
+  const long = await run([refused(429, 'rate_limited', 45)])
+  assert.deepEqual([long.calls, long.waits], [1, []])
+  assert.match(String((long.result as Error).message), /after 1 try\. Wait 45s/)
+  // Never tried again: a quota, out of credit, a 503 a search may have been charged for, a write, a dropped connection.
+  for (const [failure, path, options] of [
+    [refused(429, 'jobs_quota_exceeded')], [refused(402, 'out_of_credits')], [refused(503, 'request_failed')],
+    [refused(429, 'rate_limited', 1), '/partner/applications', { method: 'POST' }], [new Error('Tsenta request interrupted.')],
+  ] as const) {
+    const once = await run([failure], path, options)
+    assert.deepEqual([once.calls, once.waits, once.result], [1, [], failure])
+  }
+  // Usage reads are never charged, so any 503 there is tried again.
+  assert.equal((await run([refused(503, 'request_failed')], '/partner/catalog/usage')).calls, 2)
+})
+
+test('search tries a rate limited request again through the real client, after Retry-After', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-retry-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  let searches = 0
+  const answer = (url: URL) => {
+    if (url.pathname.endsWith('/catalog/usage')) return Response.json({ plan: 'pay_as_you_go', freeRemaining: 0 })
+    if (++searches === 1) return Response.json({ code: 'rate_limited' }, { status: 429, headers: { 'retry-after': '0' } })
+    return Response.json({ jobs: [row('t1')], pagination: { hasMore: false, nextCursor: null } })
+  }
+  const result = await withTsenta(answer, () => localCommand('search', ['data scientist'], home)) as SearchResult
+  assert.equal(searches, 2)
+  assert.equal(result.added, 1)
+})
+
+test('a hyphen inside a word is sent as a space, so both spellings of a title match', async () => {
+  assert.equal(catalogQuery(' Full-Stack  engineer '), 'Full Stack engineer')
+  assert.equal(catalogQuery('front‑end developer'), 'front end developer')
+  // A leading "-" excludes a word, and other punctuation is the server's to read.
+  assert.equal(catalogQuery('engineer -senior'), 'engineer -senior')
+  assert.equal(catalogQuery('C++ developer - remote'), 'C++ developer - remote')
+  const calls: string[] = []
+  await searchCatalog('full-stack engineer', 1, { env: 'live', home: '/nonexistent', api: async path => {
+    calls.push(path)
+    return { jobs: [], pagination: { hasMore: false, nextCursor: null } }
+  } })
+  assert.equal(new URLSearchParams(calls[0].split('?')[1]).get('q'), 'full stack engineer')
 })

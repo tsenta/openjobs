@@ -154,15 +154,98 @@ function tidy(text: string | undefined, cap: number) {
   return (text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, cap)
 }
 
-export function addJobs(state: State, inputs: JobInput[]) {
+// One role an employer posts once per city: the same company and title on the same site, a URL per location.
+// Empty when either name is missing, so nothing unnamed is merged.
+export function roleKey(job: {title?: string, company?: string, url: string}) {
+  const company = normalize(job.company ?? '')
+  const title = normalize(job.title ?? '')
+  if (!company || !title || !URL.canParse(job.url)) return ''
+  return [company, title, new URL(job.url).hostname.toLowerCase().replace(/^www\./, '')].join('|')
+}
+
+const LOCATION_CAP = 200
+const MORE = /^and (\d+) more$/
+
+// The places in a location, once each, and how many more a capped one left out.
+function places(values: (string | undefined)[]) {
+  const seen = new Map<string, string>()
+  let hidden = 0
+  for (const value of values) {
+    for (const place of (value ?? '').split(';').map(part => tidy(part, LOCATION_CAP))) {
+      const more = MORE.exec(place)
+      if (more) hidden += Number(more[1])
+      else if (place && !seen.has(place.toLowerCase())) seen.set(place.toLowerCase(), place)
+    }
+  }
+  return { all: [...seen.values()], hidden }
+}
+
+// Every place a role is posted, once each.
+export function mergeLocations(...values: (string | undefined)[]) {
+  const { all, hidden } = places(values)
+  return [...all, ...hidden ? [`and ${hidden} more`] : []].join('; ')
+}
+
+// A location within the 200 characters a saved job keeps: the first places, then how many more.
+export function fitLocation(value: string | undefined) {
+  const whole = tidy(value, 100_000)
+  if (whole.length <= LOCATION_CAP) return whole
+  const { all, hidden } = places([whole])
+  let out = ''
+  for (const [i, place] of all.entries()) {
+    const next = out ? out + '; ' + place : place
+    const left = all.length - i - 1 + hidden
+    if ((next + (left ? `; and ${left} more` : '')).length > LOCATION_CAP) return out ? `${out}; and ${left + 1} more` : tidy(place, LOCATION_CAP)
+    out = next
+  }
+  return out
+}
+
+// Collapses the same role posted in several cities into its first posting, which keeps the other locations.
+export function collapseRoles<T extends JobInput>(inputs: T[]) {
+  const kept = new Map<string, T>()
+  const jobs: T[] & {merged?: number} = []
+  let merged = 0
+  for (const item of inputs) {
+    const key = roleKey(item)
+    const first = key ? kept.get(key) : undefined
+    if (first) {
+      first.location = mergeLocations(first.location, item.location)
+      merged++
+      continue
+    }
+    const copy = {...item}
+    if (key) kept.set(key, copy)
+    jobs.push(copy)
+  }
+  if (merged) jobs.merged = merged
+  return jobs
+}
+
+// sameRole: a search result counts as saved when the tracker already holds the same role from another city.
+export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {}) {
   const ids = new Set(state.jobs.map(job => job.id))
+  const roles = new Map(sameRole ? state.jobs.map(job => [roleKey(job), job] as const).filter(([key]) => key) : [])
   const date = new Date().toISOString()
   let added = 0
   let updated = 0
+  // The saved job each input landed on, in input order.
+  const landed: string[] = []
   for (const item of inputs) {
     const url = webAddress(item.url)
-    const id = idFrom(url)
+    let id = idFrom(url)
+    const sibling = !ids.has(id) && sameRole ? roles.get(roleKey(item)) : undefined
+    if (sibling) {
+      id = sibling.id
+      // A location already cut to "and N more" stays as it is, so repeat searches never count a place twice.
+      const location = /; and \d+ more$/.test(sibling.location) ? sibling.location : fitLocation(mergeLocations(sibling.location, item.location))
+      if (location !== sibling.location) {
+        sibling.location = location
+        sibling.updatedAt = date
+      }
+    }
     if (ids.has(id)) {
+      landed.push(id)
       // A job saved earlier without its posting text gets it when a later search reads it (--details).
       const known = state.jobs.find(job => job.id === id)
       const description = tidy(item.description, 16_000)
@@ -173,7 +256,7 @@ export function addJobs(state: State, inputs: JobInput[]) {
       }
       continue
     }
-    const location = tidy(item.location, 200)
+    const location = fitLocation(item.location)
     const salaryMin = amount(item.salaryMin)
     const salaryMax = amount(item.salaryMax)
     if (salaryMax && salaryMin > salaryMax) throw new Error('Minimum salary exceeds maximum salary.')
@@ -193,11 +276,13 @@ export function addJobs(state: State, inputs: JobInput[]) {
       job.canApply = item.canApply === true
     }
     ids.add(id)
+    if (sameRole && roleKey(job)) roles.set(roleKey(job), job)
     state.jobs.push(job)
+    landed.push(id)
     added++
   }
   if (added || updated) rerank(state)
-  return { added, duplicates: inputs.length - added, ...(updated && { updated }) }
+  return { added, duplicates: inputs.length - added, ...(updated && { updated }), landed }
 }
 
 export function getJob(state: State, id: string, home?: string): Job {

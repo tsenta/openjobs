@@ -1,4 +1,4 @@
-import type { JobInput } from './jobs.ts'
+import { collapseRoles, roleKey, type JobInput } from './jobs.ts'
 
 type Entry = Record<string, unknown>
 const object = (value: unknown): Entry =>
@@ -98,5 +98,11 @@ export async function searchFeed(source: string, board: string, query: string, l
     const tier = tokens.every(word => title.includes(word)) ? 0 : tokens.some(word => title.includes(word)) ? 1 : 2
     matches.push({ job: { ...item, source }, tier })
   }
-  return matches.sort((a, b) => a.tier - b.tier).slice(0, limit).map(match => match.job)
+  // A role posted once per city fills one slot, with every location.
+  const ranked = matches.sort((a, b) => a.tier - b.tier).map(match => match.job)
+  const jobs: JobInput[] & { merged?: number } = collapseRoles(ranked).slice(0, limit)
+  const keys = new Set(jobs.map(roleKey).filter(Boolean))
+  const merged = ranked.filter(job => keys.has(roleKey(job))).length - jobs.filter(job => roleKey(job)).length
+  if (merged) jobs.merged = merged
+  return jobs
 }
