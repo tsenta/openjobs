@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { agentSummary, numbers, quoted, plain, recordAgentWork, staleParts, unknownNames } from '../src/agent.ts'
+import { agentSummary, knownWords, numbers, quoted, plain, recordAgentWork, staleParts, unknownNames } from '../src/agent.ts'
 import type { Job, Profile } from '../src/types.ts'
 
 const resume = [
@@ -113,7 +113,9 @@ test('names found in neither the résumé nor the posting are warnings, not refu
   }})
   const result = recordAgentWork(job, profile, raw)
   assert.deepEqual(result.warnings, ['letter.text names Google, PhD, AWS, found in neither the résumé nor the posting. Remove each one the person cannot back up.'])
-  assert.deepEqual(unknownNames('Sam Rivera\n- Senior Engineer at Web3 Works', plain(resume + ' Senior Engineer Web3 Works')), [])
+  const known = knownWords(resume + ' Senior Engineer at Web3 Works. Uses Node.js and PostgreSQL.')
+  assert.deepEqual(unknownNames('Sam Rivera\n- Senior Engineer at Web3 Works, on a PostgreSQL-backed Node.js API (React/TypeScript).', known), [])
+  assert.deepEqual(unknownNames('Shipped it at Google-scale on Kubernetes.', known), ['Google-scale', 'Kubernetes'])
 })
 
 test('each part keeps the résumé version it was checked against', () => {

@@ -116,16 +116,32 @@ export function resumeVersion(profile: Profile) {
 // Capitalized words that look like names (employers, schools, tools) and appear in neither the résumé
 // nor the posting. A heuristic, so it warns instead of refusing. The first word of a sentence counts
 // only when it has a second capital or a digit, as in "PhD" or "AWS".
-export function unknownNames(text: string, known: string) {
+const edges = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}+#]+$/gu
+
+// Words of the résumé and posting, whole and split at dots, hyphens and slashes: "Node.js", "node", "js".
+export function knownWords(text: string) {
+  const words = new Set<string>()
+  for (const raw of plain(text).split(' ')) {
+    const word = raw.replace(edges, '').replace(/['’]s$/, '')
+    if (!word) continue
+    words.add(word)
+    for (const part of word.split(/[-/.]/)) if (part) words.add(part)
+  }
+  return words
+}
+
+export function unknownNames(text: string, known: Set<string>) {
   const found = new Set<string>()
   for (const line of text.split('\n')) {
     const words = line.replace(/^\s*(?:#+|[-*•]|\d+[.)])\s*/, '').split(/\s+/)
     words.forEach((raw, i) => {
-      const word = raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}+#]+$/gu, '').replace(/['’]s$/, '')
+      const word = raw.replace(edges, '').replace(/['’]s$/, '')
       if (!/^\p{Lu}/u.test(word) || /^I(?:['’].*)?$/.test(word)) return
       const opensSentence = i === 0 || /[.!?:]["”’)]*$/.test(words[i - 1] ?? '')
       if (opensSentence && !/^\p{Lu}.*[\p{Lu}\p{N}]/u.test(word)) return
-      if (!known.includes(' ' + plain(word).trim() + ' ')) found.add(word)
+      // In "PostgreSQL-backed" only the capitalized part is a name to check.
+      const names = word.split(/[-/.]/).filter(part => /^\p{Lu}/u.test(part))
+      if (!known.has(plain(word).trim()) && !names.every(part => known.has(plain(part).trim()))) found.add(word)
     })
   }
   return [...found]
@@ -134,7 +150,7 @@ export function unknownNames(text: string, known: string) {
 function ground(input: {fit?: AgentFit, drafts: Partial<Record<Document, AgentDraft>>}, job: Job, profile: Profile) {
   const resume = plain(profile.resume)
   const known = numbers(profile.resume + ' ' + job.title + ' ' + job.company)
-  const context = plain([profile.resume, profile.name, job.title, job.company, job.description, job.location].join(' ').replace(/[^\p{L}\p{N}+#'’ ]+/gu, ' '))
+  const context = knownWords([profile.resume, profile.name, job.title, job.company, job.description, job.location].join(' '))
   const problems: string[] = []
   const warnings: string[] = []
   let quotes = 0
