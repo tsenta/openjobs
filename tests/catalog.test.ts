@@ -77,6 +77,53 @@ test('keeps the listing ID and canApply, and --can-apply asks the catalog for ap
   }
 })
 
+test('sends search filters to the catalog, and a later read fills in a saved job\'s posting text', async () => {
+  const calls: string[] = []
+  const api = async (path: string) => {
+    calls.push(path)
+    if (path.startsWith('/partner/catalog/jobs/')) return { description: 'Build the payments API in TypeScript.' }
+    return { jobs: [row('f1')], pagination: { limit: 1, hasMore: false, nextCursor: null } }
+  }
+  const filters = { country: 'US', workplaceType: 'REMOTE', seniority: 'entry', postedWithinDays: '14' }
+  const plain = await searchCatalog('software engineer', 1, { env: 'live', home: '/nonexistent', api, filters })
+  const query = new URLSearchParams(calls[0].split('?')[1])
+  assert.deepEqual([query.get('country'), query.get('workplaceType'), query.get('seniority'), query.get('postedWithinDays')], ['US', 'REMOTE', 'entry', '14'])
+  const detailed = await searchCatalog('software engineer', 1, { env: 'live', home: '/nonexistent', api, details: true })
+  const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-details-'))
+  try {
+    const { addJobs } = await import('../src/jobs.ts')
+    const { readState, updateState } = await import('../src/store.ts')
+    updateState(home, state => { addJobs(state, plain) })
+    const before = readState(home).jobs[0].description
+    let result: { updated?: number } = {}
+    updateState(home, state => { result = addJobs(state, detailed) })
+    assert.equal(result.updated, 1)
+    const after = readState(home).jobs[0].description
+    assert.ok(after.length > before.length)
+    assert.match(after, /payments API/)
+    // A shorter text never replaces a longer one.
+    updateState(home, state => { result = addJobs(state, plain) })
+    assert.equal(result.updated, undefined)
+    assert.equal(readState(home).jobs[0].description, after)
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('rejects search filters it cannot send, before any search is spent', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-filters-'))
+  try {
+    await assert.rejects(localCommand('search', ['engineer', '--country', 'USA'], home), /two-letter country code/)
+    await assert.rejects(localCommand('search', ['engineer', '--workplace', 'office'], home), /--workplace must be one of remote, hybrid, onsite/)
+    await assert.rejects(localCommand('search', ['engineer', '--sponsorship', 'maybe'], home), /--sponsorship must be one of/)
+    await assert.rejects(localCommand('search', ['engineer', '--days', '45'], home), /--days/)
+    await assert.rejects(localCommand('search', ['engineer', '--remote', '--workplace', 'onsite'], home), /either --remote or --workplace/)
+    await assert.rejects(localCommand('search', ['engineer', '--source', 'greenhouse', '--board', 'x', '--country', 'US'], home), /apply only to the Tsenta jobs database/)
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
 test('picks the key environment and explains how to search without a key', async () => {
   const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-'))
   const saved = process.env.TSENTA_PARTNER_KEY

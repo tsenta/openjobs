@@ -77,7 +77,10 @@ function refusal(error: unknown): { code: string, status: number, retryAfterSeco
     ...(typeof failure.retryAfterSeconds === 'number' && { retryAfterSeconds: failure.retryAfterSeconds }) }
 }
 
-export async function searchCatalog(query: string, limit: number, options: { env: Environment, home: string, details?: boolean, canApply?: boolean, api?: Request, singlePage?: boolean }) {
+// Filters the jobs database applies before it returns anything, so a search spends nothing on jobs outside them.
+export type CatalogFilters = { country?: string, state?: string, city?: string, workplaceType?: string, seniority?: string, sponsorship?: string, postedWithinDays?: string }
+
+export async function searchCatalog(query: string, limit: number, options: { env: Environment, home: string, details?: boolean, canApply?: boolean, api?: Request, singlePage?: boolean, filters?: CatalogFilters }) {
   const q = query.trim()
   if (q.length < 2 || q.length > 120) throw new Error('Give a job title to search for, 2 to 120 characters.')
   const api = options.api ?? client(options.env, accountFor(options.home, options.env))
@@ -89,6 +92,7 @@ export async function searchCatalog(query: string, limit: number, options: { env
   for (let page = 0; page < (options.singlePage ? 1 : MAX_PAGES) && jobs.length < limit; page++) {
     const params = new URLSearchParams({ q, limit: String(Math.min(100, limit - jobs.length)) })
     if (options.canApply) params.set('canApply', 'true')
+    for (const [key, value] of Object.entries(options.filters ?? {})) if (value) params.set(key, value)
     if (cursor) params.set('cursor', cursor)
     let response
     try {

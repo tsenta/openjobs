@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { agentSummary, recordAgentWork, staleParts } from './agent.ts'
 import { asText } from './handoff.ts'
 import { searchFeed } from './feeds.ts'
-import { catalogEnvironment, catalogUsage, FREE_JOBS_PER_SEARCH, searchCatalog, type SearchStop } from './catalog.ts'
+import { catalogEnvironment, catalogUsage, type CatalogFilters, FREE_JOBS_PER_SEARCH, searchCatalog, type SearchStop } from './catalog.ts'
 import { accountFor, client } from './cloud-transport.ts'
 import { asCsv, integer, readJobs, resumeProfile, writeNew, type ImportIssue } from './files.ts'
 import { addJobs, getJob, rerank, trackJob, validateStatus, type JobInput } from './jobs.ts'
@@ -25,6 +25,34 @@ function options(args: string[], strings: string[], booleans: string[], min: num
     args: positionals,
     flags: Object.fromEntries(strings.map(key => [key, values[key]])) as Record<string, string | undefined>,
     has: (key: string) => !!values[key],
+  }
+}
+
+const catalogFilterOptions = ['country', 'state', 'city', 'workplace', 'seniority', 'sponsorship', 'days']
+
+// Search filters for the Tsenta jobs database, checked here so a typo fails before a search is spent.
+function catalogFilters(flags: Record<string, string | undefined>, remote: boolean): CatalogFilters {
+  const pick = (key: string, allowed: string[]) => {
+    const value = flags[key]?.trim().toLowerCase().replace(/[\s-]+/g, '_')
+    if (value === undefined) return undefined
+    if (!allowed.includes(value)) throw new Error(`--${key} must be one of ${allowed.join(', ')}.`)
+    return value.toUpperCase()
+  }
+  const country = flags.country?.trim()
+  if (country !== undefined && !/^[A-Za-z]{2}$/.test(country)) throw new Error('--country must be a two-letter country code, such as US or IN.')
+  const text = (key: string) => {
+    const value = flags[key]?.trim()
+    if (value !== undefined && (value.length < 1 || value.length > 80)) throw new Error(`--${key} must be 1 to 80 characters.`)
+    return value
+  }
+  const workplace = pick('workplace', ['remote', 'hybrid', 'onsite'])
+  if (remote && workplace && workplace !== 'REMOTE') throw new Error('Choose either --remote or --workplace.')
+  return {
+    country: country?.toUpperCase(), state: text('state'), city: text('city'),
+    workplaceType: remote ? 'REMOTE' : workplace,
+    seniority: text('seniority'),
+    sponsorship: pick('sponsorship', ['sponsors', 'case_by_case', 'no_sponsorship']),
+    postedWithinDays: flags.days === undefined ? undefined : String(integer(flags.days, '--days', 1, 30)),
   }
 }
 
@@ -83,12 +111,14 @@ function recordCommand(argv: string[], home: string) {
 
 function save(home: string, incoming: JobInput[]) {
   const jobs: Job[] = []
+  let updated = 0
   const state = updateState(home, state => {
     const known = new Set(state.jobs.map(job => job.id))
-    addJobs(state, incoming)
+    updated = addJobs(state, incoming).updated ?? 0
     jobs.push(...state.jobs.filter(job => !known.has(job.id)))
   })
-  return {home, added: jobs.length, duplicates: incoming.length - jobs.length, total: state.jobs.length, jobs: jobs.map(job => summary(job, state.profile))}
+  return {home, added: jobs.length, duplicates: incoming.length - jobs.length, ...(updated && {descriptionsAdded: updated}),
+    total: state.jobs.length, jobs: jobs.map(job => summary(job, state.profile))}
 }
 
 async function profileCommand(command: string, args: string[], home: string) {
@@ -195,15 +225,17 @@ export async function localCommand(command: string, argv: string[], home: string
     case 'import':
       return importJobs(home, argv)
     case 'search': {
-      const { args, flags, has } = options(argv, ['source', 'board', 'limit'], ['details', 'can-apply', 'live', 'sandbox'], 0, 1)
+      const { args, flags, has } = options(argv, ['source', 'board', 'limit', ...catalogFilterOptions], ['details', 'can-apply', 'live', 'sandbox', 'remote'], 0, 1)
       const source = flags.source ?? 'tsenta'
       const limit = integer(flags.limit ?? '20', '--limit', 1, 100)
       if (source !== 'tsenta') {
-        if (has('details') || has('can-apply') || has('live') || has('sandbox')) throw new Error('--details, --can-apply, --live and --sandbox apply only to the Tsenta jobs database.')
+        if (has('details') || has('can-apply') || has('live') || has('sandbox') || has('remote') || catalogFilterOptions.some(key => flags[key]))
+          throw new Error('--details, --can-apply, --live, --sandbox, --remote, --country, --state, --city, --workplace, --seniority, --sponsorship and --days apply only to the Tsenta jobs database.')
         return {source, ...save(home, await searchFeed(source, flags.board ?? '', args[0] ?? '', limit))}
       }
       if (flags.board) throw new Error('--board applies to --source greenhouse, lever or ashby.')
       if (has('live') && has('sandbox')) throw new Error('Choose either --live or --sandbox.')
+      const filters = catalogFilters(flags, has('remote'))
       const env = catalogEnvironment(home, has('live') ? 'live' : has('sandbox') ? 'sandbox' : undefined)
       const api = client(env, accountFor(home, env))
       // While free searches remain, ask for one page of at most 50 jobs, which is what a free search returns.
@@ -211,7 +243,7 @@ export async function localCommand(command: string, argv: string[], home: string
       const free = typeof before?.freeRemaining === 'number' && before.freeRemaining > 0
       const perSearch = typeof before?.freeJobsPerSearch === 'number' && before.freeJobsPerSearch > 0 ? before.freeJobsPerSearch : FREE_JOBS_PER_SEARCH
       const jobs = await searchCatalog(args[0] ?? '', free ? Math.min(limit, perSearch) : limit,
-        { env, home, api, details: has('details'), canApply: has('can-apply'), singlePage: free }).catch(error => {
+        { env, home, api, details: has('details'), canApply: has('can-apply'), singlePage: free, filters }).catch(error => {
         if (error?.cloudFailure?.code !== 'out_of_credits') throw error
         throw Object.assign(new Error(outOfCredit(before, env)), {code: 'out_of_credits', cloudFailure: error.cloudFailure})
       })

@@ -158,10 +158,21 @@ export function addJobs(state: State, inputs: JobInput[]) {
   const ids = new Set(state.jobs.map(job => job.id))
   const date = new Date().toISOString()
   let added = 0
+  let updated = 0
   for (const item of inputs) {
     const url = webAddress(item.url)
     const id = idFrom(url)
-    if (ids.has(id)) continue
+    if (ids.has(id)) {
+      // A job saved earlier without its posting text gets it when a later search reads it (--details).
+      const known = state.jobs.find(job => job.id === id)
+      const description = tidy(item.description, 16_000)
+      if (known && description.length > (known.description?.length ?? 0)) {
+        known.description = description
+        known.updatedAt = date
+        updated++
+      }
+      continue
+    }
     const location = tidy(item.location, 200)
     const salaryMin = amount(item.salaryMin)
     const salaryMax = amount(item.salaryMax)
@@ -185,8 +196,8 @@ export function addJobs(state: State, inputs: JobInput[]) {
     state.jobs.push(job)
     added++
   }
-  if (added) rerank(state)
-  return { added, duplicates: inputs.length - added }
+  if (added || updated) rerank(state)
+  return { added, duplicates: inputs.length - added, ...(updated && { updated }) }
 }
 
 export function getJob(state: State, id: string, home?: string): Job {
