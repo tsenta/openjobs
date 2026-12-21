@@ -31,7 +31,7 @@ function options(args: string[], strings: string[], booleans: string[], min: num
 const catalogFilterOptions = ['country', 'state', 'city', 'workplace', 'seniority', 'sponsorship', 'days']
 
 // Search filters for the Tsenta jobs database, checked here so a typo fails before a search is spent.
-function catalogFilters(flags: Record<string, string | undefined>, remote: boolean): CatalogFilters {
+function catalogFilters(flags: Record<string, string | undefined>, remote: boolean, has: (name: string) => boolean = () => false): CatalogFilters {
   const pick = (key: string, allowed: string[]) => {
     const value = flags[key]?.trim().toLowerCase().replace(/[\s-]+/g, '_')
     if (value === undefined) return undefined
@@ -53,6 +53,8 @@ function catalogFilters(flags: Record<string, string | undefined>, remote: boole
     seniority: text('seniority'),
     sponsorship: pick('sponsorship', ['sponsors', 'case_by_case', 'no_sponsorship']),
     postedWithinDays: flags.days === undefined ? undefined : String(integer(flags.days, '--days', 1, 30)),
+    excludeClearance: has('no-clearance') ? 'true' : undefined,
+    excludeCitizenOnly: has('no-citizen-only') ? 'true' : undefined,
   }
 }
 
@@ -243,17 +245,17 @@ export async function localCommand(command: string, argv: string[], home: string
     case 'import':
       return importJobs(home, argv)
     case 'search': {
-      const { args, flags, has } = options(argv, ['source', 'board', 'limit', ...catalogFilterOptions], ['details', 'can-apply', 'live', 'sandbox', 'remote'], 0, 1)
+      const { args, flags, has } = options(argv, ['source', 'board', 'limit', ...catalogFilterOptions], ['details', 'can-apply', 'live', 'sandbox', 'remote', 'no-clearance', 'no-citizen-only'], 0, 1)
       const source = flags.source ?? 'tsenta'
       const limit = integer(flags.limit ?? '20', '--limit', 1, 100)
       if (source !== 'tsenta') {
-        if (has('details') || has('can-apply') || has('live') || has('sandbox') || has('remote') || catalogFilterOptions.some(key => flags[key]))
-          throw new Error('--details, --can-apply, --live, --sandbox, --remote, --country, --state, --city, --workplace, --seniority, --sponsorship and --days apply only to the Tsenta jobs database.')
+        if (has('details') || has('can-apply') || has('live') || has('sandbox') || has('remote') || has('no-clearance') || has('no-citizen-only') || catalogFilterOptions.some(key => flags[key]))
+          throw new Error('--details, --can-apply, --live, --sandbox, --remote, --country, --state, --city, --workplace, --seniority, --sponsorship, --days, --no-clearance and --no-citizen-only apply only to the Tsenta jobs database.')
         return {source, ...saveSearch(home, await searchFeed(source, flags.board ?? '', args[0] ?? '', limit))}
       }
       if (flags.board) throw new Error('--board applies to --source greenhouse, lever or ashby.')
       if (has('live') && has('sandbox')) throw new Error('Choose either --live or --sandbox.')
-      const filters = catalogFilters(flags, has('remote'))
+      const filters = catalogFilters(flags, has('remote'), has)
       const env = catalogEnvironment(home, has('live') ? 'live' : has('sandbox') ? 'sandbox' : undefined)
       const api = retrying(client(env, accountFor(home, env)))
       // While free searches remain, ask for one page of at most 50 jobs, which is what a free search returns.

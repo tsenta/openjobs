@@ -87,10 +87,10 @@ test('sends search filters to the catalog, and a later read fills in a saved job
     if (path.startsWith('/partner/catalog/jobs/')) return { description: 'Build the payments API in TypeScript.' }
     return { jobs: [row('f1')], pagination: { limit: 1, hasMore: false, nextCursor: null } }
   }
-  const filters = { country: 'US', workplaceType: 'REMOTE', seniority: 'entry', postedWithinDays: '14' }
+  const filters = { country: 'US', workplaceType: 'REMOTE', seniority: 'entry', postedWithinDays: '14', excludeClearance: 'true', excludeCitizenOnly: 'true' }
   const plain = await searchCatalog('software engineer', 1, { env: 'live', home: '/nonexistent', api, filters })
   const query = new URLSearchParams(calls[0].split('?')[1])
-  assert.deepEqual([query.get('country'), query.get('workplaceType'), query.get('seniority'), query.get('postedWithinDays')], ['US', 'REMOTE', 'entry', '14'])
+  assert.deepEqual([query.get('country'), query.get('workplaceType'), query.get('seniority'), query.get('postedWithinDays'), query.get('excludeClearance'), query.get('excludeCitizenOnly')], ['US', 'REMOTE', 'entry', '14', 'true', 'true'])
   const detailed = await searchCatalog('software engineer', 1, { env: 'live', home: '/nonexistent', api, details: true })
   const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-details-'))
   try {
@@ -122,6 +122,7 @@ test('rejects search filters it cannot send, before any search is spent', async 
     await assert.rejects(localCommand('search', ['engineer', '--days', '45'], home), /--days/)
     await assert.rejects(localCommand('search', ['engineer', '--remote', '--workplace', 'onsite'], home), /either --remote or --workplace/)
     await assert.rejects(localCommand('search', ['engineer', '--source', 'greenhouse', '--board', 'x', '--country', 'US'], home), /apply only to the Tsenta jobs database/)
+    await assert.rejects(localCommand('search', ['engineer', '--source', 'greenhouse', '--board', 'x', '--no-clearance'], home), /apply only to the Tsenta jobs database/)
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
@@ -392,4 +393,13 @@ test('a hyphen inside a word is sent as a space, so both spellings of a title ma
     return { jobs: [], pagination: { hasMore: false, nextCursor: null } }
   } })
   assert.equal(new URLSearchParams(calls[0].split('?')[1]).get('q'), 'full stack engineer')
+})
+
+test('a job that needs a clearance or US citizenship says so in its summary', async () => {
+  const { catalogJob } = await import('../src/catalog.ts')
+  const plain = catalogJob(row('c0')).description ?? ''
+  assert.doesNotMatch(plain, /clearance|citizens/)
+  const gated = catalogJob({ ...row('c1'), clearanceRequired: true, citizenOnly: true }).description ?? ''
+  assert.match(gated, /requires a security clearance/)
+  assert.match(gated, /US citizens only/)
 })

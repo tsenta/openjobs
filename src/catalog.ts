@@ -23,6 +23,7 @@ function describe(job: Body, detail?: Body) {
   const facts = [
     words(job.roleFamily), words(job.seniorityLevel || job.jobType), words(job.employmentType),
     words(job.workplaceType), job.sponsorship && job.sponsorship !== 'UNKNOWN' ? 'visa: ' + words(job.sponsorship) : '',
+    job.clearanceRequired === true ? 'requires a security clearance' : '', job.citizenOnly === true ? 'US citizens only' : '',
   ].filter(Boolean).join(' · ')
   if (!detail) return facts
   const section = (title: string, items: string[]) => items.length ? `${title}: ${items.join('; ')}` : ''
@@ -129,7 +130,7 @@ export function catalogQuery(query: string) {
 }
 
 // Filters the jobs database applies before it returns anything, so a search spends nothing on jobs outside them.
-export type CatalogFilters = { country?: string, state?: string, city?: string, workplaceType?: string, seniority?: string, sponsorship?: string, postedWithinDays?: string }
+export type CatalogFilters = { country?: string, state?: string, city?: string, workplaceType?: string, seniority?: string, sponsorship?: string, postedWithinDays?: string, excludeClearance?: string, excludeCitizenOnly?: string }
 
 export async function searchCatalog(query: string, limit: number, options: { env: Environment, home: string, details?: boolean, canApply?: boolean, api?: Request, singlePage?: boolean, filters?: CatalogFilters }) {
   const q = catalogQuery(query)
