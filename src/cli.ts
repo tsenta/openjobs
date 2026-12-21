@@ -34,6 +34,7 @@ async function run(): Promise<unknown> {
   if (command === '--help' || command === '-h' || command === 'help') return help(args[0])
   if (command === 'skill' && !args.includes('--help') && !args.includes('-h')) return (await import('./skill.ts')).installSkill(args)
   if (command === 'cloud') return (await import('./cloud.ts')).cloud(args, home)
+  if (command === 'login' && !args.includes('--help') && !args.includes('-h')) return (await import('./login.ts')).login(args, home)
   if (args.includes('--help') || args.includes('-h')) return help(command)
   if (command === 'dashboard') return (await import('./dashboard.ts')).dashboard(args, home)
   return localCommand(command, args, home)

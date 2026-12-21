@@ -8,6 +8,7 @@ type JobRow = Omit<Job, 'agent'> & {agent?: ReturnType<typeof agentSummary>}
 type JobList = {
   home: string, total: number, jobs: JobRow[], next?: string, added?: number, duplicates?: number,
   skipped?: number, issues?: ImportIssue[], workspaceTotal?: number,
+  jobsUsage?: Record<string, unknown>, limited?: string,
 }
 
 type ProfileView = {
@@ -88,8 +89,21 @@ function listView(result: JobList) {
       : `${result.jobs.length} shown · ${result.total} matching · ${result.workspaceTotal} total`,
     ...result.jobs.map(job =>
       [job.id, String(job.score).padStart(3) + '%', job.status.padEnd(11), role(job) + (job.agent?.score === undefined ? '' : '  ·  ' + agentFit(job.agent, job.agent.stale))].join('  ')),
+    result.limited,
+    usageLine(result.jobsUsage),
     result.next || (result.total === 0 ? 'Try openjobs search or openjobs import.' : 'Use openjobs show ID for details.'),
   ].filter(Boolean).join('\n')
+}
+
+// One line on what the Tsenta jobs database search used, from GET /catalog/usage.
+function usageLine(usage?: Record<string, unknown>) {
+  if (!usage) return ''
+  const {freeRemaining, freeAllowance, remaining, plan} = usage
+  if (typeof freeRemaining === 'number' && freeRemaining > 0) {
+    return `Tsenta jobs database: ${freeRemaining}${typeof freeAllowance === 'number' ? ' of ' + freeAllowance : ''} free searches left.`
+  }
+  if (plan === 'pay_as_you_go') return 'Tsenta jobs database: no free searches left. Jobs cost $5 per 1,000 from credit' + (typeof remaining === 'number' ? `, ${remaining} jobs available now.` : '.')
+  return typeof remaining === 'number' ? `Tsenta jobs database: ${remaining} jobs left in your quota.` : ''
 }
 
 function preparationView(packet: ReturnType<typeof prepare>) {

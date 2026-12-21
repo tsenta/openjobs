@@ -10,6 +10,25 @@ Run `openjobs cloud help --json` for a command index. All commands support `--ho
 
 If your runtime already provides a matching `TSENTA_PARTNER_KEY`, skip to step 2. For a new account, use a mailbox you control or are authorized to use.
 
+### One step: `openjobs login`
+
+```sh
+openjobs login
+```
+
+It asks for your email, sends a sign-in link, asks you to paste it, shows the [Terms](https://tsenta.com/terms), [Developer Terms](https://tsenta.com/developer-terms) and [Privacy Policy](https://tsenta.com/privacy) and asks for a yes, creates your organization if you have none, and saves a live key for this workspace. Every signed-in account gets 100 free searches of up to 50 jobs each, then $5 per 1,000 jobs from credit, up to 300 jobs a search. Throwaway email addresses get no free searches. Paste the link only into this prompt, never into a browser or a chat.
+
+An agent does the same in two commands, piping the link from an authorized inbox. Add `--accept-terms` only when the person has accepted the three documents above. Without it, the email is verified but nothing is created, and the second command with `--accept-terms` finishes later without a new link.
+
+```sh
+openjobs login me@example.com --send
+openjobs login me@example.com --verify --accept-terms [--organization "Example Team"] < /path/to/private-link
+```
+
+`openjobs login` uses live. Add `--sandbox` to try it against the sandbox. The step by step commands below stay available.
+
+### Step by step
+
 ```sh
 openjobs cloud login me@example.com
 # Pipe the complete one-time link or its token from the authorized inbox.
@@ -19,7 +38,7 @@ openjobs cloud account
 
 An agent with delegated inbox access can stream the link straight to `verify`. No browser redirect is needed. The CLI never opens the link. Use the same email and environment as the login request. The link works once and expires in 15 minutes. Keep it out of prompts, shell history, logs and source control. Delete the temporary file if you used one.
 
-If `account` reports no organization and signup is open, create one. Use `--accept-terms` only when authorized to accept Tsenta’s [Terms](https://tsenta.com/terms) and [Privacy Policy](https://tsenta.com/privacy) for this organization and apply only with candidate permission. Existing members skip signup.
+If `account` reports no organization and signup is open, create one. Use `--accept-terms` only when authorized to accept Tsenta’s [Terms](https://tsenta.com/terms), [Developer Terms](https://tsenta.com/developer-terms) and [Privacy Policy](https://tsenta.com/privacy) for this organization and apply only with candidate permission. Existing members skip signup.
 
 ```sh
 openjobs cloud signup "Example Team" --accept-terms

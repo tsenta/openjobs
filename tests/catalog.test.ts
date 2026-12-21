@@ -82,14 +82,15 @@ test('picks the key environment and explains how to search without a key', async
   const saved = process.env.TSENTA_PARTNER_KEY
   try {
     delete process.env.TSENTA_PARTNER_KEY
-    assert.throws(() => catalogEnvironment(home), /needs an API key.*--source greenhouse/s)
+    assert.throws(() => catalogEnvironment(home), (error: Error & {code: string}) =>
+      error.message.startsWith('Run openjobs login to search the Tsenta jobs database: 100 free searches.') && /--source greenhouse/.test(error.message) && error.code === 'login_required')
     assert.equal(catalogEnvironment(home, 'live'), 'live')
     process.env.TSENTA_PARTNER_KEY = 'sk_live_example'
     assert.equal(catalogEnvironment(home), 'live')
     process.env.TSENTA_PARTNER_KEY = 'sk_test_example'
     assert.equal(catalogEnvironment(home), 'sandbox')
     delete process.env.TSENTA_PARTNER_KEY
-    await assert.rejects(localCommand('search', ['engineer'], home), /needs an API key/)
+    await assert.rejects(localCommand('search', ['engineer'], home), /Run openjobs login/)
     await assert.rejects(localCommand('search', ['engineer', '--board', 'stripe'], home), /--board applies/)
     await assert.rejects(localCommand('search', ['engineer', '--source', 'greenhouse', '--board', 'x', '--details'], home), /only to the Tsenta/)
   } finally {

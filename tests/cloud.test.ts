@@ -91,8 +91,10 @@ test('email, signup, key, payment handoff and revocation stay environment-specif
   assert.ok(!creds().startsWith(home))
   await assert.rejects(call(['key-create']), /already exists/)
   const purchase = { purchaseId: 'purchase', amountCents: 500, status: 'pending', checkoutUrl: 'https://test.checkout.dodopayments.com/session/example' }
-  queue({ balanceCents: 0 }, purchase, { purchaseId: 'purchase', status: 'paid', amountCents: 500, creditedCents: 500, reversedCents: 0 }, { ...purchase, amountCents: 600, applications: 100 })
-  await call(['usage'])
+  queue({ balanceCents: 0 }, { plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 100, freeJobsPerSearch: 50, remaining: 5000, extra: 'dropped' }, purchase, { purchaseId: 'purchase', status: 'paid', amountCents: 500, creditedCents: 500, reversedCents: 0 }, { ...purchase, amountCents: 600, applications: 100 })
+  // Usage includes the jobs database's free searches, read from its own unmetered route.
+  assert.deepEqual((await call(['usage'])).jobsDatabase, { plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 100, freeJobsPerSearch: 50, remaining: 5000 })
+  assert.equal(requests.at(-1)?.path, '/partner/catalog/usage')
   assert.equal(requests.at(-1)?.headers.get('Authorization'), 'Bearer ' + apiKey)
   assert.equal((await call(['checkout', '--cents', '500'])).checkoutUrl, purchase.checkoutUrl)
   assert.deepEqual(requests.at(-1)?.body, { amountCents: 500 })
@@ -339,4 +341,74 @@ test('a job saved from a Tsenta search applies by its listing ID only in the env
   await call(['apply', 'liv', '--candidate', details, '--confirm'])
   assert.equal((requests[1].body as Record<string, unknown>).listingId, undefined)
   assert.equal((requests[1].body as Record<string, unknown>).jobUrl, 'https://example.test/job/two')
+})
+
+test('openjobs login: an agent sends the link, then verifies, accepts the terms and saves a live key in one step', async t => {
+  const { requests, queue, dir } = setup(t)
+  const { login } = await import('../src/login.ts')
+  const { localCommand } = await import('../src/local.ts')
+  const home = join(dir, '..', '..', 'login-home')
+  const pipe = (input: string) => Object.defineProperty(process, 'stdin', { configurable: true, value: Readable.from([Buffer.from(input)]) })
+  queue({ sent: true })
+  const sent = await login([email, '--send'], home)
+  assert.equal(sent.sent, true)
+  assert.equal(requests[0].origin, 'https://api.tsenta.com')
+  assert.match(String(sent.next), /--verify --accept-terms/)
+
+  // Without --accept-terms the email is verified, nothing is created, and a rerun with it finishes without a new link.
+  queue({ email, sessionToken, expiresAt: '2099-01-01T12:00:00.000Z' }, { signupOpen: true, organization: null })
+  pipe(`https://enterprise.tsenta.com/developer/email#token=${token}&env=live\n`)
+  await assert.rejects(login([email, '--verify'], home), { code: 'terms_required' })
+  assert.ok(!requests.some(request => request.method === 'POST' && request.path === '/developer/signup'))
+
+  queue({ signupOpen: true, organization: null }, { id: 'org' }, { apiKey: liveKey, keyId: 'k1' },
+    { plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 100, freeJobsPerSearch: 50, remaining: 5000 })
+  pipe('')
+  const done = await login([email, '--accept-terms', '--organization', 'Riley search'], home)
+  assert.deepEqual([done.signedIn, done.organizationCreated, done.keyId, done.freeSearchesLeft, done.environment], [true, true, 'k1', 100, 'live'])
+  const signup = requests.find(request => request.method === 'POST' && request.path === '/developer/signup')
+  assert.deepEqual(signup?.body, { organizationName: 'Riley search', acceptTerms: true })
+  assert.ok(!JSON.stringify(done).includes(liveKey))
+
+  queue({ plan: 'pay_as_you_go', freeRemaining: 99 })
+  assert.equal((await login([], home)).alreadySignedIn, true)
+
+  // The saved live key now runs a free search: one page of at most 50 jobs, however large --limit is.
+  queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 99, freeJobsPerSearch: 50 },
+    { jobs: [{ listingId: 'l1', url: 'https://boards.example.invalid/l1', title: 'Engineer', companyName: 'Example' }], pagination: { hasMore: true, nextCursor: 'c1' } },
+    { plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 98, freeJobsPerSearch: 50 })
+  const result = await localCommand('search', ['engineer', '--limit', '100'], home) as Record<string, unknown>
+  assert.match(requests.at(-2)!.path, /^\/partner\/catalog\/jobs\?q=engineer&limit=50$/)
+  assert.ok(!requests.some(request => request.path.includes('cursor=')))
+  assert.deepEqual([result.added, (result.jobsUsage as Record<string, unknown>).freeRemaining, result.environment], [1, 98, 'live'])
+  assert.match(String(result.limited), /up to 50 jobs/)
+
+  // No free searches and no credit: a throwaway address gets this on its first search.
+  queue({ plan: 'pay_as_you_go', freeRemaining: 0 }, Response.json({ code: 'out_of_credits' }, { status: 402 }))
+  await assert.rejects(localCommand('search', ['engineer'], home), (error: Error & {code: string}) =>
+    error.code === 'out_of_credits' && /throwaway/.test(error.message) && /cloud checkout --live/.test(error.message))
+
+  process.env.TSENTA_PARTNER_KEY = apiKey
+  await assert.rejects(login([], home), /TSENTA_PARTNER_KEY is set/)
+})
+
+test('openjobs login in a terminal asks for the email, the link and a yes to the terms', async t => {
+  const { requests, queue, dir } = setup(t)
+  const { login } = await import('../src/login.ts')
+  const said: string[] = []
+  const prompt = (answers: string[]) => ({ ask: async (question: string) => { said.push(question); return answers.shift() ?? '' }, say: (line: string) => { said.push(line) }, close: () => {} })
+
+  const declined = join(dir, '..', '..', 'declined')
+  queue({ sent: true }, { email, sessionToken, expiresAt: '2099-01-01T12:00:00.000Z' }, { signupOpen: true, organization: null })
+  await assert.rejects(login([], declined, prompt([email, `https://enterprise.tsenta.com/developer/email#token=${token}&env=live`, 'no'])), { code: 'terms_required' })
+  assert.ok(!requests.some(request => request.method === 'POST' && request.path === '/developer/signup'))
+  for (const link of ['https://tsenta.com/terms', 'https://tsenta.com/developer-terms', 'https://tsenta.com/privacy']) assert.ok(said.some(line => line.includes(link)))
+
+  const home = join(dir, '..', '..', 'accepted')
+  queue({ sent: true }, { email, sessionToken, expiresAt: '2099-01-01T12:00:00.000Z' }, { signupOpen: true, organization: null },
+    { signupOpen: true, organization: null }, { id: 'org' }, { apiKey: liveKey, keyId: 'k2' }, Response.json({ code: 'not_found' }, { status: 404 }))
+  const done = await login([], home, prompt([email, `https://enterprise.tsenta.com/developer/email#token=${token}&env=live`, 'yes', '']))
+  assert.deepEqual([done.signedIn, done.keyId, done.freeSearchesLeft], [true, 'k2', undefined])
+  assert.deepEqual(requests.find(request => request.method === 'POST' && request.path === '/developer/signup' && request.body)?.body, { organizationName: email, acceptTerms: true })
+  await assert.rejects(login([], join(dir, '..', '..', 'agent')), /--send/)
 })

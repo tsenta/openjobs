@@ -159,7 +159,7 @@ const hints: Record<string, string> = {
   credit_required: 'Check cloud account, trial eligibility and cloud checkout.',
   jobs_quota_exceeded: 'The jobs quota is used up for this period. Use a smaller --limit, check openjobs cloud account, or ask founders@tsenta.com for more.',
   jobs_access_denied: 'Tsenta turned jobs database access off for this organization. Ask founders@tsenta.com, or search one company with --source greenhouse, lever or ashby and --board NAME.',
-  out_of_credits: 'Out of credit: the 100 free jobs are used, or an application needs more. Use cloud checkout to get a link for the buyer.',
+  out_of_credits: 'Out of credit: the free searches are used, or an application needs more. Use cloud checkout to get a link for the buyer.',
   invalid_email_link: 'Request a fresh link with cloud login.',
   signup_closed: 'Self-signup is unavailable. Contact founders@tsenta.com.',
   checkout_unavailable: 'Checkout unavailable. Retry later or request an invoice from founders@tsenta.com.',
@@ -168,7 +168,7 @@ const hints: Record<string, string> = {
   invalid_email: 'That address cannot receive email. Check it, then run cloud login again.',
   too_many_links: 'Too many sign-in emails went to this address. Wait, then run cloud login again.',
   email_sign_in_unavailable: 'Email sign-in is unavailable right now. Try again later.',
-  terms_required: 'Add --accept-terms to accept https://tsenta.com/terms and https://tsenta.com/privacy.',
+  terms_required: 'Add --accept-terms to accept https://tsenta.com/terms, https://tsenta.com/developer-terms and https://tsenta.com/privacy.',
   name_taken: 'Another organization uses this name. Choose another.',
   already_member: 'This email already belongs to an organization. Run cloud account.',
 }

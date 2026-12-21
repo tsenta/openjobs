@@ -29,7 +29,7 @@ Tsenta does not publish a fixed list of supported systems, so check each posting
 | Template drafts (`openjobs prepare`) | Free, no account | An offline starting point built from your résumé lines. |
 | Greenhouse, Lever and Ashby board search | Free, no account | One company's public board per search. |
 | AI help through your own agent | Free, no account | Fit evaluation, a tailored résumé, a cover letter and interview prep, written by your agent on your own model plan. OpenJobs makes no model calls. |
-| Tsenta jobs database search | Tsenta account | Postings from many employers, classified by role, seniority, location, pay and sponsorship. Every organization's first 100 jobs are free, then jobs cost $5 per 1,000 from its credit. See [Jobs database](https://docs.tsenta.com/api/jobs-database/). |
+| Tsenta jobs database search | Tsenta account (`openjobs login`) | Postings from many employers, classified by role, seniority, location, pay and sponsorship. Every signed-in account gets 100 free searches of up to 50 jobs each, then $5 per 1,000 jobs from credit, up to 300 jobs a search. Throwaway email addresses get no free searches. See [Jobs database](https://docs.tsenta.com/api/jobs-database/). |
 | Submitting applications | Tsenta account, then prepaid credit | 25 free standard applications for one candidate on an eligible live organization. After that, $0.06 per standard application at the standard rate, charged only when it is submitted. Your rate is on your account's Overview page. Add-ons cost extra: Tsenta tailoring the résumé or writing the cover letter. A letter you send, such as one your agent wrote, is free. Top-ups are $5 to $5,000 before tax, by card. See [Credits and billing](https://docs.tsenta.com/api/credits/). |
 
 The trial starts with the first accepted application, must begin within 14 days of signup and lasts 14 days. Each candidate can use it once. Your first credit purchase ends it, including unused applications. Prices and terms are Tsenta's and can change: the [pricing page](https://docs.tsenta.com/api/credits/) is current.
@@ -78,6 +78,7 @@ Check the inferred fields with `profile`. Use `profile --name "Riley Chen"` to c
 ### Find more jobs
 
 ```sh
+openjobs login
 openjobs search "software engineer" --limit 10
 openjobs search "data scientist" --limit 10 --details
 openjobs search "product designer" --limit 10 --can-apply
@@ -85,7 +86,7 @@ openjobs search "engineer" --source greenhouse --board stripe --limit 10
 openjobs list --min-score 50 --json
 ```
 
-The default source is the Tsenta jobs database: active postings from many employers, classified by role, seniority, location, pay and visa sponsorship. It needs a Tsenta API key (see [Cloud commands](CLOUD.md), or set `TSENTA_PARTNER_KEY`). Every organization's first 100 jobs are free, then jobs cost $5 per 1,000 from its credit. It uses the live key when this workspace has one, else the sandbox key; choose with `--live` or `--sandbox`. Each job returned counts once, and `--details` counts one more per job to read the full description, which improves matching. `--can-apply` returns only jobs Tsenta can apply to, which `openjobs list` marks with "Tsenta can apply". Without a key, the Greenhouse, Lever and Ashby public feeds search one company by its board slug. Search sends only the search terms and board, never your résumé or profile. Respect each publisher's terms and rate limits. Check the original posting before relying on pay, location or opening status.
+The default source is the Tsenta jobs database: active postings from many employers, classified by role, seniority, location, pay and visa sponsorship. Sign in once with `openjobs login`, which emails you a link, asks you to accept the terms and saves a key, or set `TSENTA_PARTNER_KEY` (see [Cloud commands](CLOUD.md)). Every signed-in account gets 100 free searches of up to 50 jobs each, then $5 per 1,000 jobs from credit, up to 300 jobs a search. Throwaway email addresses get no free searches. It uses the live key when this workspace has one, else the sandbox key; choose with `--live` or `--sandbox`. After the free searches, each job returned counts once, and `--details` counts one more per job to read the full description, which improves matching. `--can-apply` returns only jobs Tsenta can apply to, which `openjobs list` marks with "Tsenta can apply". Without a key, the Greenhouse, Lever and Ashby public feeds search one company by its board slug. Search sends only the search terms and board, never your résumé or profile. Respect each publisher's terms and rate limits. Check the original posting before relying on pay, location or opening status.
 
 ### Prepare and track
 

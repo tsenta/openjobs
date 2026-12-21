@@ -44,6 +44,24 @@ function purchaseState(value: unknown, expectedId?: string) {
   }
 }
 
+// Trade the one-time link or token for a console session and save it for this workspace.
+export async function verifyEmail(ctx: Context, address: string, input: string) {
+  const { env, api, home, account } = ctx
+  if (account.email && address.trim().toLowerCase() !== account.email.toLowerCase()) {
+    throw new Error('This workspace is linked to another address. Use a separate --home or logout first.')
+  }
+  const token = proof(input, env)
+  const result = await api('/developer/email/verify', { body: { email: address, token } })
+  const email = text(result.email, 'verified email')
+  const session = text(result.sessionToken, 'Developer session')
+  const expiresAt = text(result.expiresAt, 'session expiry')
+  if (email.toLowerCase() !== address.trim().toLowerCase() || !/^dcs_[\w-]+$/.test(session)) {
+    throw new Error('Unexpected sign-in response.')
+  }
+  saveAccount(home, env, { ...account, email, session, expiresAt })
+  return { email, expiresAt }
+}
+
 export async function manage(command: string, ctx: Context) {
   const { env, api, home, account, flags, args: [value] } = ctx
   switch (command) {
@@ -52,29 +70,18 @@ export async function manage(command: string, ctx: Context) {
       return { sent: true, next: 'Pipe the one-time link or token from your authorized inbox to cloud verify EMAIL. Use the same environment.' }
     }
     case 'verify': {
-      if (account.email && value.trim().toLowerCase() !== account.email.toLowerCase()) {
-        throw new Error('This workspace is linked to another address. Use a separate --home or logout first.')
-      }
-      const token = proof(await stdin(4096), env)
-      const result = await api('/developer/email/verify', { body: { email: value, token } })
-      const email = text(result.email, 'verified email')
-      const session = text(result.sessionToken, 'Developer session')
-      const expiresAt = text(result.expiresAt, 'session expiry')
-      if (email.toLowerCase() !== value.trim().toLowerCase() || !/^dcs_[\w-]+$/.test(session)) {
-        throw new Error('Unexpected sign-in response.')
-      }
-      saveAccount(home, env, { ...account, email, session, expiresAt })
+      const { expiresAt } = await verifyEmail(ctx, value, await stdin(4096))
       return { verified: true, expiresAt, next: 'Use cloud account to check membership before signup.' }
     }
     case 'account': {
       const membership = await api('/developer/signup')
       if (!membership.organization) {
-        return { signupOpen: membership.signupOpen, organization: null, terms: 'https://tsenta.com/terms', privacy: 'https://tsenta.com/privacy' }
+        return { signupOpen: membership.signupOpen, organization: null, terms: 'https://tsenta.com/terms', developerTerms: 'https://tsenta.com/developer-terms', privacy: 'https://tsenta.com/privacy' }
       }
       return api('/developer/account')
     }
     case 'signup': {
-      if (!flags['accept-terms']) throw new Error('Use --accept-terms only with authorization to accept https://tsenta.com/terms and https://tsenta.com/privacy and to apply with candidate permission.')
+      if (!flags['accept-terms']) throw new Error('Use --accept-terms only with authorization to accept https://tsenta.com/terms, https://tsenta.com/developer-terms and https://tsenta.com/privacy and to apply with candidate permission.')
       return api('/developer/signup', { body: { organizationName: text(value, 'organization name'), acceptTerms: true } })
     }
     case 'keys': return api('/developer/keys')

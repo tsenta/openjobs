@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { manage, type Context } from './cloud-account.ts'
 import { apply, followUp, memberOf, zipCode } from './cloud-application.ts'
 import { request } from './cloud-request.ts'
+import { catalogUsage } from './catalog.ts'
 import { accountFor, client, forDisplay, object, text, withAccountLock, type Environment } from './cloud-transport.ts'
 
 const guide = {
@@ -47,7 +48,7 @@ const commands: Record<string, [number, number, string?]> = {
 async function run(command: string, ctx: Context) {
   const { api, args, flags } = ctx
   switch (command) {
-    case 'usage': return api('/partner/usage')
+    case 'usage': return {...await api('/partner/usage'), jobsDatabase: await catalogUsage(api) ?? null}
     case 'check': return api('/partner/applications/check', { body: { urls: args } })
     case 'recommend':
       return api('/partner/recommendations', { body: {
