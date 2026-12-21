@@ -8,7 +8,7 @@ type JobRow = Omit<Job, 'agent'> & {agent?: ReturnType<typeof agentSummary>}
 type JobList = {
   home: string, total: number, jobs: JobRow[], next?: string, added?: number, duplicates?: number,
   skipped?: number, issues?: ImportIssue[], workspaceTotal?: number,
-  jobsUsage?: Record<string, unknown>, limited?: string,
+  jobsUsage?: Record<string, unknown>, limited?: string, stoppedReason?: string,
 }
 
 type ProfileView = {
@@ -90,6 +90,7 @@ function listView(result: JobList) {
     ...result.jobs.map(job =>
       [job.id, String(job.score).padStart(3) + '%', job.status.padEnd(11), role(job) + (job.agent?.score === undefined ? '' : '  ·  ' + agentFit(job.agent, job.agent.stale))].join('  ')),
     result.limited,
+    result.stoppedReason,
     usageLine(result.jobsUsage),
     result.next || (result.total === 0 ? 'Try openjobs search or openjobs import.' : 'Use openjobs show ID for details.'),
   ].filter(Boolean).join('\n')

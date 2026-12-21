@@ -67,24 +67,54 @@ export async function catalogUsage(api: Request) {
   }
 }
 
+// Why a search ended early: out of credit or quota (402), or rate limited (429), after some jobs were already charged.
+export type SearchStop = { code: string, status: number, after: number, retryAfterSeconds?: number, detailsSkipped?: boolean }
+
+function refusal(error: unknown): { code: string, status: number, retryAfterSeconds?: number } | undefined {
+  const failure = (error as { cloudFailure?: { code?: unknown, status?: unknown, retryAfterSeconds?: unknown } })?.cloudFailure
+  if (!failure || (failure.status !== 402 && failure.status !== 429)) return undefined
+  return { code: String(failure.code), status: failure.status,
+    ...(typeof failure.retryAfterSeconds === 'number' && { retryAfterSeconds: failure.retryAfterSeconds }) }
+}
+
 export async function searchCatalog(query: string, limit: number, options: { env: Environment, home: string, details?: boolean, canApply?: boolean, api?: Request, singlePage?: boolean }) {
   const q = query.trim()
   if (q.length < 2 || q.length > 120) throw new Error('Give a job title to search for, 2 to 120 characters.')
   const api = options.api ?? client(options.env, accountFor(options.home, options.env))
-  const jobs: JobInput[] = []
+  // Jobs already returned were charged, so a refusal after the first page keeps them and stops.
+  const jobs: JobInput[] & { stopped?: SearchStop } = []
+  let details = options.details
   let cursor: string | null = null
   // A free search is one request, so a free search never follows the cursor to a second page.
   for (let page = 0; page < (options.singlePage ? 1 : MAX_PAGES) && jobs.length < limit; page++) {
     const params = new URLSearchParams({ q, limit: String(Math.min(100, limit - jobs.length)) })
     if (options.canApply) params.set('canApply', 'true')
     if (cursor) params.set('cursor', cursor)
-    const response = await api('/partner/catalog/jobs?' + params)
+    let response
+    try {
+      response = await api('/partner/catalog/jobs?' + params)
+    } catch (error) {
+      const stop = refusal(error)
+      if (!stop || !jobs.length) throw error
+      jobs.stopped = { ...stop, after: jobs.length }
+      break
+    }
     const rows = Array.isArray(response.jobs) ? response.jobs.filter(record) : []
     for (const row of rows) {
       if (jobs.length >= limit) break
       const id = str(row.listingId)
-      const detail = options.details && /^[A-Za-z0-9._:-]{1,128}$/.test(id)
-        ? await api('/partner/catalog/jobs/' + encodeURIComponent(id)) : undefined
+      let detail: Body | undefined
+      if (details && /^[A-Za-z0-9._:-]{1,128}$/.test(id)) {
+        try {
+          detail = await api('/partner/catalog/jobs/' + encodeURIComponent(id))
+        } catch (error) {
+          // Keep the job without its description, and read no more descriptions in this search.
+          const stop = refusal(error)
+          if (!stop) throw error
+          details = false
+          jobs.stopped = { ...stop, after: jobs.length, detailsSkipped: true }
+        }
+      }
       const job = catalogJob(row, detail, options.env)
       if (job.title && URL.canParse(job.url) && new URL(job.url).protocol === 'https:') jobs.push(job)
     }

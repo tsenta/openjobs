@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { agentSummary, recordAgentWork, staleParts } from './agent.ts'
 import { asText } from './handoff.ts'
 import { searchFeed } from './feeds.ts'
-import { catalogEnvironment, catalogUsage, FREE_JOBS_PER_SEARCH, searchCatalog } from './catalog.ts'
+import { catalogEnvironment, catalogUsage, FREE_JOBS_PER_SEARCH, searchCatalog, type SearchStop } from './catalog.ts'
 import { accountFor, client } from './cloud-transport.ts'
 import { asCsv, integer, readJobs, resumeProfile, writeNew, type ImportIssue } from './files.ts'
 import { addJobs, getJob, rerank, trackJob, validateStatus, type JobInput } from './jobs.ts'
@@ -151,6 +151,26 @@ function importJobs(home: string, argv: string[]) {
   return { ...save(home, incoming), skipped: issues.length, issues: issues.slice(0, 20) }
 }
 
+// A throwaway address gets no free searches (freeAllowance 0). Anyone else has used their free searches.
+const checkoutHint = (env: string) => 'Add credit with openjobs cloud checkout' + (env === 'live' ? ' --live' : '') + ' or at https://platform.tsenta.com/developer'
+
+function outOfCredit(usage: Record<string, unknown> | undefined, env: string) {
+  const checkout = checkoutHint(env)
+  const boards = ' Company boards stay free: --source greenhouse, lever or ashby with --board NAME.'
+  if (usage?.freeAllowance === 0) {
+    return 'This account gets no free searches: free searches need a work or personal email, not a throwaway one. ' + checkout + ', or sign in with another address.' + boards
+  }
+  const allowance = typeof usage?.freeAllowance === 'number' ? usage.freeAllowance + ' free searches are' : 'free searches are'
+  return `Your ${allowance} used and there is no credit left. Jobs cost $5 per 1,000. ${checkout}.` + boards
+}
+
+function stopReason(stop: SearchStop, env: string) {
+  const what = stop.detailsSkipped ? `Stopped reading descriptions after ${stop.after} jobs` : `Stopped after ${stop.after} jobs`
+  if (stop.status === 429) return `${what}: Tsenta's rate limit.${stop.retryAfterSeconds ? ` Retry in ${stop.retryAfterSeconds}s.` : ' Retry shortly.'} The jobs found are saved.`
+  if (stop.code === 'out_of_credits') return `${what}: credit ran out. The jobs found are saved. ${checkoutHint(env)} for more.`
+  return `${what}: Tsenta refused the rest (${stop.code}). The jobs found are saved.`
+}
+
 const filters = ['status', 'min-score', 'limit', 'offset']
 
 function selectJobs(home: string, flags: Record<string, string | undefined>, defaultLimit?: number) {
@@ -192,15 +212,13 @@ export async function localCommand(command: string, argv: string[], home: string
       const perSearch = typeof before?.freeJobsPerSearch === 'number' && before.freeJobsPerSearch > 0 ? before.freeJobsPerSearch : FREE_JOBS_PER_SEARCH
       const jobs = await searchCatalog(args[0] ?? '', free ? Math.min(limit, perSearch) : limit,
         { env, home, api, details: has('details'), canApply: has('can-apply'), singlePage: free }).catch(error => {
-        // No free searches and no credit. A throwaway address gets no free searches at all.
         if (error?.cloudFailure?.code !== 'out_of_credits') throw error
-        throw Object.assign(new Error('No free searches or credit left for the Tsenta jobs database. Free searches need a work or personal email, not a throwaway one. '
-          + 'Add credit with openjobs cloud checkout' + (env === 'live' ? ' --live' : '') + ' or at https://platform.tsenta.com/developer, or sign in with another address. '
-          + 'Company boards stay free: --source greenhouse, lever or ashby with --board NAME.'), {code: 'out_of_credits', cloudFailure: error.cloudFailure})
+        throw Object.assign(new Error(outOfCredit(before, env)), {code: 'out_of_credits', cloudFailure: error.cloudFailure})
       })
       const saved = save(home, jobs)
       return {source, environment: env, ...saved, jobsUsage: await catalogUsage(api),
-        ...(free && limit > perSearch && {limited: `A free search returns up to ${perSearch} jobs.`})}
+        ...(free && limit > perSearch && {limited: `A free search returns up to ${perSearch} jobs.`}),
+        ...(jobs.stopped && {stopped: jobs.stopped, stoppedReason: stopReason(jobs.stopped, env)})}
     }
     case 'list': {
       const { flags } = options(argv, filters, [], 0, 0)

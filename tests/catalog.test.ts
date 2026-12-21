@@ -153,3 +153,34 @@ test('CLI formats default Tsenta search in human mode while keeping --json and c
   assert.equal(cloudOut.status, 0, cloudOut.stderr)
   assert.equal(JSON.parse(cloudOut.stdout).environment, 'sandbox')
 })
+
+test('a refusal after jobs were returned keeps them: paging stops, and a failed detail read keeps the job without a description', async () => {
+  const refused = (status: number, code: string, retryAfterSeconds?: number) =>
+    Object.assign(new Error(`Tsenta HTTP ${status} ${code}.`), { cloudFailure: { status, code, retryAfterSeconds } })
+  const pages = (second: Error) => async (path: string) => {
+    if (new URLSearchParams(path.split('?')[1]).get('cursor')) throw second
+    return { jobs: [row('p1'), row('p2')], pagination: { hasMore: true, nextCursor: 'c1' } }
+  }
+  const out = await searchCatalog('data scientist', 10, { env: 'live', home: '/nonexistent', api: pages(refused(402, 'out_of_credits')) })
+  assert.deepEqual(out.map(job => job.listingId), ['p1', 'p2'])
+  assert.deepEqual(out.stopped, { status: 402, code: 'out_of_credits', after: 2 })
+  const limited = await searchCatalog('data scientist', 10, { env: 'live', home: '/nonexistent', api: pages(refused(429, 'rate_limited', 20)) })
+  assert.deepEqual(limited.stopped, { status: 429, code: 'rate_limited', retryAfterSeconds: 20, after: 2 })
+  // Other failures, and a refusal before any job, still fail the search.
+  await assert.rejects(searchCatalog('data scientist', 10, { env: 'live', home: '/nonexistent', api: pages(refused(500, 'request_failed')) }), /500/)
+  await assert.rejects(searchCatalog('data scientist', 10, { env: 'live', home: '/nonexistent', api: async () => { throw refused(402, 'out_of_credits') } }), /402/)
+
+  const reads: string[] = []
+  const details = async (path: string) => {
+    reads.push(path)
+    if (path === '/partner/catalog/jobs/d2') throw refused(402, 'out_of_credits')
+    if (path.startsWith('/partner/catalog/jobs/')) return { jobSummary: 'Build models.' }
+    return { jobs: [row('d1'), row('d2'), row('d3')], pagination: { hasMore: false, nextCursor: null } }
+  }
+  const described = await searchCatalog('data scientist', 3, { env: 'live', home: '/nonexistent', api: details, details: true })
+  assert.deepEqual(described.map(job => job.listingId), ['d1', 'd2', 'd3'])
+  assert.match(described[0].description ?? '', /Build models/)
+  assert.doesNotMatch(described[1].description ?? '', /Build models/)
+  assert.ok(!reads.includes('/partner/catalog/jobs/d3'))
+  assert.deepEqual(described.stopped, { status: 402, code: 'out_of_credits', after: 1, detailsSkipped: true })
+})

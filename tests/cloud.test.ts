@@ -383,10 +383,23 @@ test('openjobs login: an agent sends the link, then verifies, accepts the terms 
   assert.deepEqual([result.added, (result.jobsUsage as Record<string, unknown>).freeRemaining, result.environment], [1, 98, 'live'])
   assert.match(String(result.limited), /up to 50 jobs/)
 
-  // No free searches and no credit: a throwaway address gets this on its first search.
-  queue({ plan: 'pay_as_you_go', freeRemaining: 0 }, Response.json({ code: 'out_of_credits' }, { status: 402 }))
+  // A throwaway address gets no free searches, so its first search is refused.
+  queue({ plan: 'pay_as_you_go', freeAllowance: 0, freeRemaining: 0 }, Response.json({ code: 'out_of_credits' }, { status: 402 }))
   await assert.rejects(localCommand('search', ['engineer'], home), (error: Error & {code: string}) =>
     error.code === 'out_of_credits' && /throwaway/.test(error.message) && /cloud checkout --live/.test(error.message))
+  // Someone who used the 100 is told so, without the throwaway sentence.
+  queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 0 }, Response.json({ code: 'out_of_credits' }, { status: 402 }))
+  await assert.rejects(localCommand('search', ['engineer'], home), (error: Error) =>
+    /^Your 100 free searches are used and there is no credit left\./.test(error.message) && !/throwaway/.test(error.message))
+
+  // Credit that runs out on page two keeps and saves the paid jobs from page one.
+  queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 0 },
+    { jobs: [{ listingId: 'm1', url: 'https://boards.example.invalid/m1', title: 'Engineer', companyName: 'Example' },
+      { listingId: 'm2', url: 'https://boards.example.invalid/m2', title: 'Engineer', companyName: 'Example' }], pagination: { hasMore: true, nextCursor: 'c1' } },
+    Response.json({ code: 'out_of_credits' }, { status: 402 }), { plan: 'pay_as_you_go', freeRemaining: 0, remaining: 0 })
+  const partial = await localCommand('search', ['engineer', '--limit', '10'], home) as Record<string, unknown>
+  assert.equal(partial.added, 2)
+  assert.match(String(partial.stoppedReason), /^Stopped after 2 jobs: credit ran out\. The jobs found are saved\./)
 
   process.env.TSENTA_PARTNER_KEY = apiKey
   await assert.rejects(login([], home), /TSENTA_PARTNER_KEY is set/)
@@ -406,9 +419,12 @@ test('openjobs login in a terminal asks for the email, the link and a yes to the
 
   const home = join(dir, '..', '..', 'accepted')
   queue({ sent: true }, { email, sessionToken, expiresAt: '2099-01-01T12:00:00.000Z' }, { signupOpen: true, organization: null },
+    { signupOpen: true, organization: null }, Response.json({ code: 'name_taken' }, { status: 409 }),
     { signupOpen: true, organization: null }, { id: 'org' }, { apiKey: liveKey, keyId: 'k2' }, Response.json({ code: 'not_found' }, { status: 404 }))
-  const done = await login([], home, prompt([email, `https://enterprise.tsenta.com/developer/email#token=${token}&env=live`, 'yes', '']))
+  const done = await login([], home, prompt([email, `https://enterprise.tsenta.com/developer/email#token=${token}&env=live`, 'yes', '', 'Riley search']))
   assert.deepEqual([done.signedIn, done.keyId, done.freeSearchesLeft], [true, 'k2', undefined])
-  assert.deepEqual(requests.find(request => request.method === 'POST' && request.path === '/developer/signup' && request.body)?.body, { organizationName: email, acceptTerms: true })
+  const signups = requests.filter(request => request.method === 'POST' && request.path === '/developer/signup').map(request => request.body)
+  assert.deepEqual(signups, [{ organizationName: email, acceptTerms: true }, { organizationName: 'Riley search', acceptTerms: true }])
+  assert.ok(said.some(line => line.includes('Another organization is called')))
   await assert.rejects(login([], join(dir, '..', '..', 'agent')), /--send/)
 })

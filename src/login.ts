@@ -71,8 +71,18 @@ async function interactiveFinish(home: string, env: Environment, email: string, 
   if (!/^(?:y|yes)$/i.test((await io.ask('Do you accept them? (yes/no): ')).trim())) {
     throw Object.assign(new Error('Not signed in: the terms were not accepted, so no organization or key was created. Run openjobs login again to continue.'), {code: 'terms_required'})
   }
-  const name = organization ?? ((await io.ask(`Organization name (Enter for ${email}): `)).trim() || email)
-  return finish(home, env, email, name, keyName, true)
+  let name = organization ?? ((await io.ask(`Organization name (Enter for ${email}): `)).trim() || email)
+  // A taken name, or one Tsenta refuses (such as one with "Tsenta" in it), asks again.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await finish(home, env, email, name, keyName, true)
+    } catch (error) {
+      const code = (error as {cloudFailure?: {code?: string}}).cloudFailure?.code
+      if (attempt >= 3 || (code !== 'name_taken' && code !== 'invalid_input')) throw error
+      io.say(code === 'name_taken' ? `Another organization is called "${name}".` : `Tsenta cannot use "${name}" as an organization name.`)
+      name = (await io.ask('Choose another organization name: ')).trim() || name
+    }
+  }
 }
 
 export async function login(argv: string[], home: string, prompt?: Prompt) {
