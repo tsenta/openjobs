@@ -49,6 +49,10 @@ test('upgrades an unedited skill from an earlier release and adds its guides', (
   writeFileSync(join(dir, 'SKILL.md'), old)
   throws(() => installSkill(['install', 'claude'], root), /differs: references\/tailor.md/)
   equal(readFileSync(join(dir, 'SKILL.md'), 'utf8'), old)
+  rmSync(join(dir, 'references'), {recursive: true})
+  // The SKILL.md that 0.1.2 shipped upgrades too.
+  writeFileSync(join(dir, 'SKILL.md'), execFileSync('git', ['show', '0afaff4:skills/openjobs/SKILL.md'], {cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: 'pipe'}))
+  equal(installSkill(['install', 'claude'], root).upgraded, true)
   if (process.platform !== 'win32') {
     rmSync(join(dir, 'references'), {recursive: true})
     symlinkSync(root, join(dir, 'references'))

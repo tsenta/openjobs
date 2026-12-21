@@ -18,6 +18,7 @@ const shipped: Record<string, Set<string>> = {
   'SKILL.md': new Set([
     '39aeaa643d52cdc0e80605997408ba35b81c90e903ec8c39695ff3cf57be65d6', // the first 0.1.0 commit
     'c0395cce4bd1182881f7ca7c6c5d30e4a2dcf2efd0354e019e8ecd6fd85b3d56', // 0.1.0 on npm, and 0.1.1
+    'ee1fe0b5e6de0901942251549c80c33800d72f306d479ddeaa956f28eb21319c', // 0.1.2
   ]),
 }
 
