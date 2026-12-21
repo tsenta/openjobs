@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openjobs.sh: your AI agent finds jobs and judges fit</title>
+<meta name="description" content="An open source command line tool and agent skill. Your agent searches 3 million+ jobs, judges fit against your résumé, writes the materials and can apply for you on 75+ application systems.">
+<link rel="canonical" href="https://openjobs.sh/">
+<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<link rel="alternate" type="text/markdown" href="/agent.md" title="The setup prompt for agents">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="openjobs.sh">
+<meta property="og:url" content="https://openjobs.sh/">
+<meta property="og:title" content="openjobs.sh: your AI agent finds jobs and judges fit">
+<meta property="og:description" content="An open source command line tool and agent skill for your job search. Search, judge fit, write the materials and apply, from the agent you already use.">
+<meta property="og:image" content="https://openjobs.sh/assets/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="openjobs: your AI agent finds jobs and judges fit, beside a job board with match scores">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="openjobs.sh: your AI agent finds jobs and judges fit">
+<meta name="twitter:description" content="An open source command line tool and agent skill for your job search. Search, judge fit, write the materials and apply, from the agent you already use.">
+<meta name="twitter:image" content="https://openjobs.sh/assets/og.png">
+<meta name="theme-color" content="#fafaf8">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="logo" href="/" aria-label="openjobs.sh home">
+      <img src="/assets/mark.svg" alt="" width="28" height="28">
+      <span>openjobs.sh</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#apply">Applies for you</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/tsenta/openjobs#readme">Docs</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-secondary" href="https://github.com/tsenta/openjobs">GitHub</a>
+      <a class="btn btn-primary" href="#prompt" data-copy-prompt><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></a>
+    </div>
+    <details class="menu">
+      <summary aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></summary>
+      <nav aria-label="Menu">
+        <a href="#how">How it works</a>
+        <a href="#apply">Applies for you</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#privacy">Privacy</a>
+        <a href="https://github.com/tsenta/openjobs#readme">Docs</a>
+        <a href="https://github.com/tsenta/openjobs">GitHub</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero wrap">
+  <p class="badge"><span class="dot" aria-hidden="true"></span>Open source, MIT licensed</p>
+  <h1>Your AI agent finds jobs <br class="d-only">and judges fit.</h1>
+  <p class="lead">openjobs.sh is a command line tool and agent skill. It gives the agent you already use your résumé, a job list and a tracker on your computer, and it can send applications for you.</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary btn-lg" href="#prompt" data-copy-prompt><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></a>
+    <a class="btn btn-secondary btn-lg" href="#prompt">See the prompt<svg class="icon" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+  <p class="terminal-option">Prefer the terminal? <code>npm i -g @tsenta/openjobs</code></p>
+  <div class="proof">
+    <dl class="stats">
+      <div><dt>3 million+</dt><dd>active jobs to search</dd></div>
+      <div><dt>175,000</dt><dd>new jobs every weekday</dd></div>
+      <div><dt>75+</dt><dd>application systems</dd></div>
+      <div><dt>about 35 s</dt><dd>for a typical application</dd></div>
+    </dl>
+    <p class="proof-line">Your agent applies on 75+ application systems, including Workday, Greenhouse, Lever, Ashby, iCIMS and SuccessFactors, in about 35 seconds each.</p>
+  </div>
+</section>
+
+<section class="demo wrap" aria-label="The offline demo">
+  <div class="demo-panel">
+    <div class="terminal" role="img" aria-label="A terminal running openjobs demo, openjobs list, a Greenhouse board search and openjobs record">
+      <div class="terminal-bar"><span></span><span></span><span></span><code class="d-only">~/job-search</code></div>
+<pre class="terminal-body"><span class="p">$</span> openjobs demo
+Created a demo profile and 8 jobs.
+
+<span class="p">$</span> openjobs list --limit <span class="d-only-i">5</span><span class="m-only-i">3</span>
+<span class="dim d-only-i">5 shown · 8 matching · 8 total
+</span>2fc348a0b687  <span class="pct">100%</span>  shortlisted  Product Engineer<span class="d-only-i"> · Daybreak</span>
+c23691cd7ff1   <span class="pct">87%</span>  prepared     Frontend Engineer<span class="d-only-i"> · Softlight</span>
+133ed2623d6b   <span class="pct">82%</span>  saved        Full Stack Engineer<span class="d-only-i"> · Little Atlas</span>
+<span class="d-only-i">f63b406940b2   <span class="pct">67%</span>  interview    Platform Engineer · Cinder Labs
+44001bcd26e8   <span class="pct">64%</span>  applied      Developer Advocate · Kite Studio
+</span><span class="d-only-i">
+<span class="p">$</span> openjobs search "engineer" --source greenhouse --board stripe
+<span class="dim">5 added · 0 already saved · 13 total</span>
+</span>
+<span class="p">$</span> openjobs record 2fc348a0b687 fit.json
+<span class="ok">Saved fit on 2fc348a0b687</span>
+<span class="dim d-only-i">2 résumé quotes and 0 numbers checked</span></pre>
+    </div>
+    <article class="fit-card" aria-label="An agent's recorded evaluation">
+      <header class="fit-head">
+        <span class="avatar" aria-hidden="true">D</span>
+        <span><strong>Product Engineer</strong><small>Daybreak · Remote US</small></span>
+      </header>
+      <p class="fit-score">Agent fit 88 · Apply</p>
+      <h3 class="fit-h">Why it fits</h3>
+      <ul>
+        <li>Developer tools: “I ship developer tools, real-time APIs”</li>
+        <li class="d-only">Dashboard in TypeScript and React: “Built a TypeScript dashboard and reusable React components”</li>
+      </ul>
+      <h3 class="fit-h">Gaps</h3>
+      <ul><li>Real-time dashboard: the dashboard on the résumé is not described as real-time.</li></ul>
+      <p class="fit-foot d-only">Recorded with openjobs record. Check every claim before sending.</p>
+    </article>
+  </div>
+  <p class="caption">The offline demo: a fictional profile and eight jobs.<span class="d-only"> Nothing leaves your computer.</span></p>
+</section>
+
+<section class="section wrap" aria-labelledby="what-h">
+  <div class="section-head split">
+    <div>
+      <p class="tag">What it does</p>
+      <h2 id="what-h">A job search that lives <br class="d-only">in a folder you own.</h2>
+    </div>
+    <p class="body">openjobs.sh finds postings, keeps your list and tracks every application from the terminal. Nothing needs an account until you want the jobs database.</p>
+  </div>
+  <div class="cards4">
+    <article class="card"><code class="kicker">openjobs search</code><h3>Search company boards</h3><p>Search one company’s Greenhouse, Lever or Ashby board with no account. Only the search terms and the board leave your computer.</p></article>
+    <article class="card"><code class="kicker">openjobs import</code><h3>Bring your own list</h3><p>Import jobs from a CSV, a file of links or a single URL. A URL alone is saved as a bookmark and never fetched.</p></article>
+    <article class="card"><code class="kicker">openjobs list</code><h3>Rank by keyword match</h3><p>A quick count of the words a posting shares with your profile and résumé, to choose what to read first. It is not AI and does not predict hiring.</p></article>
+    <article class="card"><code class="kicker">openjobs dashboard</code><h3>Track every application</h3><p>Statuses, notes, and CSV or JSON export, plus a private board in your browser that runs on your computer.</p></article>
+  </div>
+</section>
+
+<section class="section wrap" id="how" aria-labelledby="how-h">
+  <div class="section-head">
+    <p class="tag">Your agent, your model plan</p>
+    <h2 id="how-h">openjobs.sh keeps the records. <br class="d-only">Your agent does the thinking.</h2>
+    <p class="body narrow">Install the skill in Claude Code, Codex, Cursor or OpenClaw. Your agent reads the postings and writes on your own model plan. openjobs.sh itself makes no model calls.</p>
+  </div>
+  <div class="workflow">
+    <div class="install">
+      <div class="install-top">
+        <p class="install-label d-only">Install the skill</p>
+<pre class="code"><span class="p">$</span> openjobs skill install claude
+<span class="p">$</span> openjobs skill install codex
+<span class="p">$</span> openjobs skill install cursor
+<span class="p">$</span> openjobs skill install openclaw</pre>
+        <p class="install-hint d-only">Then start a new session and ask, for example: “Evaluate my top three jobs and record your evaluations.”</p>
+      </div>
+      <ul class="checks rules">
+        <li>Every claim must come from your résumé.</li>
+        <li>openjobs record refuses a quote that is not in your résumé.</li>
+        <li>It also refuses numbers your résumé does not state.</li>
+        <li>You read every draft before you send it.</li>
+      </ul>
+    </div>
+    <ol class="steps">
+      <li><span class="num">01</span><div><h3>Pre-filter</h3><p>Uses the keyword match to choose which postings are worth reading.</p></div></li>
+      <li><span class="num">02</span><div><h3>Judge fit</h3><p>Checks each requirement against your résumé with quotes, then gives a score from 0 to 100, apply or skip, the reasons and the gaps.</p></div></li>
+      <li><span class="num">03</span><div><h3>Tailor and write</h3><p>Tailors your résumé and writes a cover letter for a job you pick.</p></div></li>
+      <li><span class="num">04</span><div><h3>Prepare for the interview</h3><p>Likely questions, stories from your résumé, honest answers for the gaps, and a mock interview.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section wrap" id="apply" aria-labelledby="apply-h">
+  <div class="section-head split">
+    <div>
+      <p class="tag">Applies for you</p>
+      <h2 id="apply-h">Your agent can send <br class="d-only">the application too.</h2>
+    </div>
+    <p class="body">With openjobs cloud apply, your agent hands a job to a hosted service that fills in the employer’s application form and submits it. No browser runs on your computer.</p>
+  </div>
+  <div class="apply-panel">
+    <ul class="checks handles">
+      <li><strong>It checks before it sends.</strong> A job board’s own page, an unsupported system or a staffing agency is refused before anything is created or charged.</li>
+      <li><strong>It handles employer accounts.</strong> On Workday, iCIMS, SuccessFactors and UKG Pro it creates the account with your email and confirms it.</li>
+      <li><strong>It reads verification codes</strong> from a mail source you choose: an inbox made for you, your Gmail, or your own mailbox API.</li>
+      <li><strong>You review before it submits.</strong> By default it stops at the filled form. Nothing reaches the employer until you approve.</li>
+      <li><strong>It asks instead of guessing.</strong> Questions it cannot answer from your details come back to you.</li>
+    </ul>
+    <div class="statuses">
+      <p class="statuses-kicker d-only">Product Engineer · Daybreak</p>
+      <h3 class="d-only">One application, start to finish</h3>
+      <ol>
+        <li><div><code>openjobs cloud check URL</code><p>Can apply here, and can stop for review</p></div><span class="pill ok">Supported</span></li>
+        <li><div><code>openjobs cloud apply JOB_ID --confirm</code><p>Accepted for processing</p></div><span class="pill blue">Queued</span></li>
+        <li><div><code>openjobs cloud status APPLICATION_ID</code><p>The form is filled. Approve it, edit it or reject it.</p></div><span class="pill amber">Needs review</span></li>
+        <li><div><code>openjobs cloud approve APPLICATION_ID REVIEW_ID --confirm</code><p>Sent to the employer and marked applied in your tracker</p></div><span class="pill ok">Submitted</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap" id="pricing" aria-labelledby="pricing-h">
+  <div class="pricing">
+    <div class="pricing-copy">
+      <p class="tag">Jobs database</p>
+      <h2 id="pricing-h">Search beyond <br class="d-only">one company.</h2>
+      <p class="body">Sign in once with openjobs login to search the jobs database: active postings from many employers, sorted by role, seniority, location, pay and visa sponsorship.</p>
+<pre class="code"><span class="p">$</span> openjobs login
+<span class="p">$</span> openjobs search "data scientist"<span class="d-only-i"> --limit 10</span>
+<span class="d-only-i"><span class="p">$</span> openjobs search "designer" --can-apply</span></pre>
+    </div>
+    <div class="price-card">
+      <h3>What it costs</h3>
+      <dl>
+        <div><dt>Tracker, import, keyword match, drafts and dashboard</dt><dd class="free">Free, no account</dd></div>
+        <div><dt>Greenhouse, Lever and Ashby board search</dt><dd class="free">Free, no account</dd></div>
+        <div><dt>Fit, tailored résumé, cover letter and interview prep</dt><dd class="free">On your agent’s own plan</dd></div>
+        <div><dt>Jobs database search, after openjobs login</dt><dd>100 free searches, <br class="d-only">then $5 per 1,000 jobs</dd></div>
+        <div><dt>Applying with openjobs cloud apply</dt><dd>25 free applications, <br class="d-only">then $0.06 each when submitted</dd></div>
+      </dl>
+      <p class="note">A free search returns up to 50 jobs, and throwaway email addresses get none. The 25 free applications are for one candidate on a new account. After that, everything comes from prepaid credit. <a href="https://docs.tsenta.com/api/credits/">Current prices</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section wrap prompt-section" id="prompt" aria-labelledby="prompt-h">
+  <p class="tag">The prompt</p>
+  <h2 id="prompt-h">What the prompt asks <br class="d-only">your agent to do.</h2>
+  <p class="body">Copy prompt puts exactly this on your clipboard. Read it first.</p>
+  <div class="prompt-card">
+    <div class="prompt-head">
+      <div>
+        <p class="prompt-title"><span class="d-only">Paste this into your agent</span><span class="m-only">Paste into your agent</span></p>
+        <p class="prompt-sub"><span class="d-only">Claude Code, Codex, Cursor, OpenClaw, or another agent that can run commands</span><span class="m-only">Any agent that can run commands</span></p>
+      </div>
+      <button class="btn btn-primary" type="button" data-copy-prompt hidden><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></button>
+    </div>
+<pre class="prompt-text" id="prompt-text" tabindex="0">Set up openjobs and help me find and apply to jobs.
+1. Install it: npm install -g @tsenta/openjobs (Node 22.18 or newer). Check it with openjobs help --json.
+2. Run openjobs skill install claude, codex, cursor or openclaw, whichever you are. Read the SKILL.md it installs and follow it.
+3. Keep my files in a private folder outside any Git repository. Ask me for my résumé and the roles I want, run openjobs init --resume FILE --keywords "...", and show me openjobs profile.
+4. Help me sign in with openjobs login, then run openjobs search "ROLE" --limit 15.
+5. Judge my fit for the best matches, save each with openjobs record, and show me a short table.
+6. For the jobs I pick, write a tailored résumé and cover letter using only facts from my résumé.
+7. Ask me before applying. Then check the posting with openjobs cloud check and apply with openjobs cloud apply, which stops for my review.
+Never invent experience. Never submit or pay without asking me.</pre>
+  </div>
+  <p class="prompt-links">Agents can fetch it as <a href="/agent.md">openjobs.sh/agent.md</a> or <a href="/prompt.txt">prompt.txt</a>.</p>
+</section>
+
+<section class="dark" id="privacy" aria-labelledby="privacy-h">
+  <div class="wrap dark-inner">
+    <p class="tag tag-dark">Open source and private</p>
+    <h2 id="privacy-h">Your job search stays <br class="d-only">on your computer.</h2>
+    <p class="body">openjobs.sh is MIT licensed and keeps its files in a folder you choose. You decide what leaves it.</p>
+    <div class="cards3">
+      <article class="card white"><div class="card-top"><span class="pill-outline">MIT license</span><a class="meta d-only" href="https://github.com/tsenta/openjobs">github.com/tsenta/openjobs</a></div><h3>Read every line</h3><p>The CLI, the agent skill and the dashboard are open source. Fork it, change it, or send a pull request.</p></article>
+      <article class="card white"><div class="card-top"><span class="pill-outline">Local files</span><span class="meta d-only">a folder you choose</span></div><h3>Your data stays in your folder</h3><p>Your résumé, tracker, notes, exports and your agent’s records are files on your computer. Keep them on an encrypted disk.</p></article>
+      <article class="card white"><div class="card-top"><span class="pill-outline">Search</span><span class="meta d-only">terms and board only</span></div><h3>Only the search leaves</h3><p>A search sends the search terms and the board, never your résumé or profile. openjobs.sh makes no model calls.</p></article>
+    </div>
+    <p class="dark-note">Your agent’s own data policy still applies to anything it reads.</p>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="cta">
+      <div class="cta-copy">
+        <h2>Start with one prompt.</h2>
+        <p>Paste it into your agent. It installs openjobs, reads your résumé, and asks you before it applies anywhere.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="#prompt" data-copy-prompt><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></a>
+        <p>Or try the offline demo: <code>npx @tsenta/openjobs demo</code></p>
+      </div>
+    </div>
+    <div class="footer-links">
+      <div class="footer-brand">
+        <a class="logo logo-light" href="/" aria-label="openjobs.sh home"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>openjobs.sh</span></a>
+        <p>Job search for you and your agent.</p>
+      </div>
+      <nav aria-label="Product"><h2>Product</h2><a href="#how">How it works</a><a href="#apply">Applies for you</a><a href="#pricing">Pricing</a><a href="#privacy">Privacy</a></nav>
+      <nav aria-label="Open source"><h2>Open source</h2><a href="https://github.com/tsenta/openjobs">GitHub</a><a href="https://github.com/tsenta/openjobs/blob/main/LICENSE">MIT license</a><a href="https://github.com/tsenta/openjobs/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/tsenta/openjobs/blob/main/COMPATIBILITY.md">Compatibility</a><a href="https://www.npmjs.com/package/@tsenta/openjobs">npm package</a></nav>
+      <nav aria-label="Docs"><h2>Docs</h2><a href="https://github.com/tsenta/openjobs#readme">README</a><a href="https://github.com/tsenta/openjobs/blob/main/CLOUD.md">Cloud guide</a><a href="https://docs.tsenta.com/api/jobs-database/">Jobs database</a><a href="https://docs.tsenta.com/api/introduction">API reference</a></nav>
+    </div>
+    <div class="legal">
+      <p>MIT licensed. Hosted applying and the jobs database are run by Tsenta. <a href="https://tsenta.com/terms">Terms</a>. <a href="https://tsenta.com/privacy">Privacy</a>.</p>
+      <code>openjobs.sh</code>
+    </div>
+  </div>
+  <div class="wordmark" aria-hidden="true"><span>openjobs.sh</span></div>
+</footer>
+</body>
+</html>
