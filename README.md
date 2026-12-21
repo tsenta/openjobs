@@ -1,8 +1,36 @@
 # OpenJobs
 
-**Turn a résumé and a messy list of jobs into a shortlist you can act on.** Search jobs, understand why a role fits, draft a letter and track progress from a terminal, a local board, or your AI assistant.
+**Your AI agent finds jobs, judges fit, writes the materials, and can actually submit the application.**
 
-The local workflow runs without a Tsenta account or a model subscription. An optional Tsenta connection can submit applications, handle verification mail and report outcomes. The hosted submission service is separate from this MIT-licensed project.
+OpenJobs gives the agent you already use (Claude Code, Codex, Cursor or OpenClaw) your résumé, a job list and a tracker on your computer. With a Tsenta account it can also hand an application to Tsenta's hosted service, which fills in the employer's form and submits it, with no browser running on your machine. Everything else is free and needs no account.
+
+## What only OpenJobs does: hosted submission
+
+Tsenta's [application API](https://docs.tsenta.com/api/apply/) does the part an agent cannot do alone. The hosted service is separate from this MIT-licensed project.
+
+- **It checks before it sends.** `openjobs cloud check URL` asks Tsenta whether it can apply to a posting. A job board's own page, an unsupported application system or a staffing agency is refused before anything is created or charged.
+- **It handles employer accounts.** On sites that make every candidate create an account first, such as Workday, iCIMS, SuccessFactors and UKG Pro, Tsenta creates the account with the candidate's email and confirms it.
+- **It reads verification codes.** Tsenta reads the codes and links employers send from a mail source you choose: a Tsenta inbox for the candidate (`--inbox`), the candidate's own Gmail, or your mailbox API.
+- **You review before it submits.** By default the application stops at the filled form and nothing goes to the employer until you approve. Some systems, Workday among them, cannot pause for review. OpenJobs then stops instead of switching review off.
+- **It asks instead of guessing.** Questions Tsenta cannot answer from the candidate's details come back to you, and `openjobs cloud status` reports each application's state.
+
+Tsenta does not publish a fixed list of supported systems, so check each posting with `cloud check`. See the [Cloud guide](CLOUD.md).
+
+## Free and paid
+
+| What | Cost | Notes |
+| --- | --- | --- |
+| Profile from a résumé (PDF, Markdown or text) | Free, no account | Stays in a private folder on your computer. |
+| Import jobs from a CSV, a file of links or a URL | Free, no account | A URL alone is a bookmark and is never fetched. |
+| Keyword match | Free, no account | Counts words shared by the posting and your profile and résumé. It is not AI and cannot predict hiring. |
+| Tracker, export and local dashboard | Free, no account | Statuses, notes, CSV, JSON and a private board in your browser. |
+| Template drafts (`openjobs prepare`) | Free, no account | An offline starting point built from your résumé lines. |
+| Greenhouse, Lever and Ashby board search | Free, no account | One company's public board per search. |
+| AI help through your own agent | Free, no account | Fit evaluation, a tailored résumé, a cover letter and interview prep, written by your agent on your own model plan. OpenJobs makes no model calls. |
+| Tsenta jobs database search | Tsenta account | Postings from many employers, classified by role, seniority, location, pay and sponsorship. Today Tsenta enables access per account with a jobs quota. See [Jobs database](https://docs.tsenta.com/api/jobs-database/). |
+| Submitting applications | Tsenta account, then prepaid credit | 25 free standard applications for one candidate on an eligible live organization. After that, $0.06 per standard application at the standard rate, charged only when it is submitted. Your rate is on your account's Overview page. Add-ons cost extra: Tsenta tailoring the résumé or writing the cover letter. A letter you send, such as one your agent wrote, is free. Top-ups are $5 to $5,000 before tax, by card. See [Credits and billing](https://docs.tsenta.com/api/credits/). |
+
+The trial starts with the first accepted application, must begin within 14 days of signup and lasts 14 days. Each candidate can use it once. Your first credit purchase ends it, including unused applications. Prices and terms are Tsenta's and can change: the [pricing page](https://docs.tsenta.com/api/credits/) is current.
 
 ## Try the demo
 
@@ -69,11 +97,11 @@ openjobs export --format csv --status shortlisted --out ./shortlist.csv
 openjobs export --format text --limit 3
 ```
 
-The match score describes overlap with your preferences and résumé. It cannot predict hiring odds. Inspect the evidence before using a draft. Preparation produces editable Markdown. It leaves the tracker status unchanged. Use `openjobs track JOB_ID prepared` once you finish editing. You can use your preferred assistant to refine the writing and practice interviews.
+The keyword match describes word overlap with your preferences and résumé. It cannot predict hiring odds. Inspect the evidence before using a draft. `prepare` produces editable template Markdown and leaves the tracker status unchanged. Use `openjobs track JOB_ID prepared` once you finish editing. For an evaluated fit, a tailored résumé, a letter and interview prep, use your agent as described below.
 
-## Give the task to an agent
+## AI help through your own agent
 
-Run one command from your agent workspace with the installed binary on PATH. Choose your client.
+OpenJobs does the bookkeeping. Your agent does the thinking, on your own model plan. Install the skill from your agent workspace with the binary on PATH.
 
 ```sh
 openjobs skill install codex
@@ -82,22 +110,29 @@ openjobs skill install cursor
 openjobs skill install openclaw
 ```
 
-Each command installs a project-local instruction file and preserves your edits. Start a new session to load it. Use the [skill](skills/openjobs/SKILL.md) with [Claude Code, Codex, OpenClaw or another assistant](COMPATIBILITY.md). Try this in a checkout.
+Each command installs project-local instructions and guides, keeps your edits, and upgrades an unedited copy from an earlier release. Start a new session to load them. See [the skill](skills/openjobs/SKILL.md) and [compatibility](COMPATIBILITY.md). The agent then:
 
-> Using OpenJobs, load an offline demo in a new private folder. Rank the top three jobs and explain one gap for each. Shortlist the strongest match and prepare a letter. Export the shortlist and stop before contacting anyone.
+1. **Pre-filters with the keyword match** to choose which postings to read.
+2. **Judges fit for each job**: what would rule it out, each requirement against your résumé with quotes, a score from 0 to 100, apply or skip, the reasons and the gaps ([guide](skills/openjobs/references/evaluate.md)).
+3. **Tailors your résumé and writes a cover letter** for a job you pick ([guide](skills/openjobs/references/tailor.md)).
+4. **Prepares you for the interview**: likely questions, stories from your résumé, honest answers for the gaps, and a mock interview ([guide](skills/openjobs/references/interview.md)).
 
-Use `openjobs help --json`, `openjobs help prepare --json` and `openjobs cloud help --json` to discover commands. Results go to stdout. Errors go to stderr with a nonzero exit code.
+It stores the results with `openjobs record JOB_ID FILE.json`, so `list`, `show` and the dashboard display them beside the keyword match. Every claim must come from your résumé. The agent keeps a list pairing each statement about you with the exact résumé text behind it, and `record` refuses to save when a quote is not in your résumé or a résumé or letter states a number your résumé does not. `--check` runs those checks without saving. They catch invented quotes and numbers, not overstatement, so read every draft before you send it.
+
+Try it in a checkout:
+
+> Using OpenJobs, load an offline demo in a new private folder. Evaluate the top three jobs by keyword match and record your evaluations. Shortlist the strongest, write a tailored résumé and cover letter, and record them. Stop before contacting anyone.
+
+Use `openjobs help --json`, `openjobs help record --json` and `openjobs cloud help --json` to discover commands. Results go to stdout. Errors go to stderr with a nonzero exit code.
 
 ## Apply with Tsenta
 
 [Cloud guide](CLOUD.md) · [Application API](https://docs.tsenta.com/api/apply/) · [Pricing](https://docs.tsenta.com/api/credits/)
 
-An authorized agent can verify a mailbox, create an organization, provision a key and manage an application over HTTPS. The default is sandbox. Use `--live` explicitly for each live operation. Preview first and get the candidate's permission. A live draft can share information with an employer. Review mode stops before final submission. Never retry a review refusal by switching it off without authorization.
-
-Eligible live organizations can use 25 standard applications for one candidate. The first top-up ends the trial. Paid add-ons and job database access have separate terms. A buyer completes any card payment through a hosted link.
+An authorized agent can verify a mailbox, create an organization, provision a key and manage an application over HTTPS. The default is sandbox. Use `--live` explicitly for each live operation. Preview first and get the candidate's permission. A live draft can share information with an employer. Review mode stops before final submission. Never retry a review refusal by switching it off without authorization. Send a letter your agent wrote and you approved with `--letter FILE.txt`. A buyer completes any card payment through a hosted link.
 
 ## Privacy and development
 
-Local files include your résumé, tracker, notes and exports. Keep them in a private folder on an encrypted disk. Your assistant's data policy still applies to anything it reads. Never commit your workspace, private links or credentials. Public feed queries and cloud actions leave the machine. Only use them with permission.
+Local files include your résumé, tracker, notes, your agent's records and exports. Keep them in a private folder on an encrypted disk. Your assistant's data policy still applies to anything it reads. Never commit your workspace, private links or credentials. Public feed queries and cloud actions leave the machine. Only use them with permission.
 
 Run `bun run typecheck`, `bun run test` and `bun run build` before contributing. See [Contributing](CONTRIBUTING.md) and the [MIT license](LICENSE).

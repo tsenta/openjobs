@@ -1,6 +1,6 @@
 # Agent compatibility
 
-OpenJobs works through a local command, machine-readable output and an optional HTTPS API. An agent needs access to a private workspace and permission to run commands. A read-only web fetcher can read a guide, but cannot run the CLI.
+OpenJobs works through a local command, machine-readable output and an optional HTTPS API. It makes no model calls: the agent reads the `--json` output, does the evaluation and writing, and stores results with `openjobs record`. An agent needs access to a private workspace and permission to run commands. A read-only web fetcher can read a guide, but cannot run the CLI.
 
 | Client | How to use it |
 | --- | --- |
@@ -13,7 +13,7 @@ OpenJobs works through a local command, machine-readable output and an optional 
 
 ## Try a task
 
-> Use OpenJobs in a fresh demo workspace. Pick the best two roles and explain each match with one gap. Shortlist the stronger one, prepare a draft and export a CSV. Keep it offline and stop before applying.
+> Use OpenJobs in a fresh demo workspace. Evaluate the top two roles by keyword match and record your evaluations. Shortlist the stronger one, write a tailored résumé and cover letter, record them and export a CSV. Keep it offline and stop before applying.
 
 For messaging assistants such as Instinct, generate a compact handoff with `openjobs export --format text --status shortlisted --limit 3`. Inspect the text before sharing it. Include only the title, company, canonical posting URL, relevant match evidence, open question and next action. Omit private contact details and credentials. An assistant with authorized mailbox access can receive a sign-in email, but must be able to pipe the proof privately to use the CLI. Never forward sign-in links through chat.
 

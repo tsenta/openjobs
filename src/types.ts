@@ -39,6 +39,32 @@ export interface Job {
   listingId?: string
   canApply?: boolean
   listingEnvironment?: 'sandbox' | 'live'
+  /** What the person's own AI agent recorded with openjobs record. OpenJobs makes no model calls. */
+  agent?: AgentRecord
+}
+
+export interface AgentFit {
+  score: number
+  decision: 'apply' | 'skip'
+  reasons: string[]
+  strengths: {requirement: string, evidence: string}[]
+  gaps: {requirement: string, note: string}[]
+}
+
+export interface AgentDraft {
+  text: string
+  claims: {claim: string, evidence: string}[]
+}
+
+export interface AgentRecord {
+  by?: string
+  fit?: AgentFit
+  resume?: AgentDraft
+  letter?: AgentDraft
+  interview?: AgentDraft
+  updatedAt: string
+  /** A hash of the résumé the record was checked against. A new résumé makes it stale. */
+  resumeVersion: string
 }
 
 export interface State {

@@ -129,7 +129,11 @@ function escapeCell(raw: unknown) {
 
 export function asCsv(jobs: Job[]) {
   const fields = ['id', 'title', 'company', 'url', 'description', 'location', 'remote', 'salaryMin', 'salaryMax', 'source', 'score', 'reasons', 'gaps', 'status', 'notes', 'createdAt', 'updatedAt'] as const
-  return [fields.join(','), ...jobs.map(job => fields.map(key => escapeCell(Array.isArray(job[key]) ? job[key].join(' | ') : job[key])).join(','))].join('\r\n') + '\r\n'
+  // The agent's fit is two extra columns. Its drafts stay in JSON export and show.
+  return [[...fields, 'agentScore', 'agentDecision'].join(','), ...jobs.map(job => [
+    ...fields.map(key => escapeCell(Array.isArray(job[key]) ? job[key].join(' | ') : job[key])),
+    escapeCell(job.agent?.fit?.score), escapeCell(job.agent?.fit?.decision),
+  ].join(','))].join('\r\n') + '\r\n'
 }
 
 export function writeNew(path: string, body: string) {

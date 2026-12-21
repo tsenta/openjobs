@@ -369,3 +369,56 @@ test('local human views include evidence, review prompts, filtered counts and dr
   assert.match(human('prepare', id), /Interview practice/)
   assert.match(human('track', id, 'shortlisted'), /Product Engineer/)
 })
+
+test('record stores the agent\'s work from a file or stdin, and list, show, export and clear use it', t => {
+  const home = temp(t)
+  const id = run(home, ['demo']).jobs[0].id
+  const record = {
+    by: 'Test agent',
+    fit: {score: 81, decision: 'apply', reasons: ['Core stack matches'],
+      strengths: [{requirement: 'PostgreSQL API', evidence: 'Designed a Node.js API backed by PostgreSQL'}],
+      gaps: [{requirement: 'Real-time dashboard', note: 'Ask about it'}]},
+    letter: {text: 'Dear Daybreak hiring team,\n\nI cut response time by 35%.', claims: [{claim: 'Faster API', evidence: 'cut response time by 35%.'}]},
+  }
+  const path = join(home, 'record.json')
+  writeFileSync(path, JSON.stringify(record))
+  const before = readFileSync(join(home, 'state.json'), 'utf8')
+  const checked = run(home, ['record', id, path, '--check'])
+  assert.deepEqual([checked.valid, checked.saved, checked.wouldSave], [true, [], ['fit', 'letter']])
+  assert.equal(readFileSync(join(home, 'state.json'), 'utf8'), before)
+
+  const saved = run(home, ['record', id, path])
+  assert.deepEqual(saved.saved, ['fit', 'letter'])
+  assert.deepEqual(saved.checked, {quotes: 2, numbers: 1})
+  assert.equal(run(home, ['show', id]).status, 'shortlisted')
+  const row = run(home, ['list']).jobs.find((job: {id: string}) => job.id === id)
+  assert.deepEqual([row.agent.score, row.agent.decision, row.agent.drafts, row.agent.stale], [81, 'apply', ['letter'], false])
+  assert.equal(row.agent.letter, undefined)
+  assert.equal(run(home, ['show', id]).agent.letter.text, record.letter.text)
+  assert.match(run(home, ['export', '--format', 'csv']), /agentScore,agentDecision\r\n"2fc348a0b687".*"81","apply"\r\n/)
+  assert.match(run(home, ['export', '--format', 'text', '--limit', '1']), /100% keyword match · agent: apply \(81\)/)
+
+  // A piped record that invents a number saves nothing and lists the problem.
+  const piped = (input: string) => spawnSync(process.execPath, [cli, '--json', 'record', id, '-', '--home', home], {encoding: 'utf8', input, env: {PATH: process.env.PATH}})
+  const invented = piped(JSON.stringify({letter: {...record.letter, text: 'I cut response time by 50%.'}}))
+  assert.equal(invented.status, 1)
+  assert.deepEqual(JSON.parse(invented.stderr).problems, ['letter.text states the number 50, which the résumé does not.'])
+  assert.equal(run(home, ['show', id]).agent.letter.text, record.letter.text)
+  assert.equal(piped(JSON.stringify({interview: {text: 'Practice questions'}})).status, 0)
+  assert.equal(run(home, ['show', id]).agent.interview.text, 'Practice questions')
+
+  // A new résumé marks the record as checked against an older one.
+  const second = join(home, 'new.md')
+  writeFileSync(second, '# Riley Chen\nDesigned a Node.js API backed by PostgreSQL.')
+  run(home, ['profile', '--resume', second])
+  assert.equal(run(home, ['show', id]).agentStale, true)
+  assert.equal(run(home, ['list']).jobs.find((job: {id: string}) => job.id === id).agent.stale, true)
+
+  assert.equal(run(home, ['record', id, '--clear']).cleared, true)
+  assert.equal(run(home, ['show', id]).agent, undefined)
+  assert.match(run(home, ['record', id], false).error, /record file/)
+  assert.match(run(home, ['record', id, join(home, 'record.txt')], false).error, /\.json file/)
+  assert.match(run(home, ['record', 'missing', path], false).error, /Unknown job/)
+  assert.match(run(home, ['record', id, path, '--clear'], false).error, /on its own/)
+  assert.equal(run(home, ['help', 'record']).commands.record.checks.length, 3)
+})

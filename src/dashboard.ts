@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { resumeVersion } from './agent.ts'
 import { addJobs, trackJob } from './jobs.ts'
 import { readState, updateState } from './store.ts'
 import { STATUSES, type Job, type State } from './types.ts'
@@ -63,13 +64,18 @@ function allowedStatuses(job: Job) {
 }
 
 function snapshot(state: State) {
+  const resume = resumeVersion(state.profile)
   return {
     statuses: STATUSES,
     jobs: state.jobs.map(job => {
       const { id, title, company, url, location, remote, salaryMin, salaryMax, score, reasons,
         status, source, notes, createdAt, updatedAt, description } = job
+      // The agent's record is read-only here. Only openjobs record changes it.
+      const agent = job.agent && { by: job.agent.by, fit: job.agent.fit, updatedAt: job.agent.updatedAt,
+        resume: job.agent.resume?.text, letter: job.agent.letter?.text, interview: job.agent.interview?.text,
+        stale: job.agent.resumeVersion !== resume }
       return { id, title, company, url, location, remote, salaryMin, salaryMax, score, reasons,
-        status, source, notes, createdAt, updatedAt, description, version: version(job),
+        status, source, notes, createdAt, updatedAt, description, agent, version: version(job),
         allowedStatuses: allowedStatuses(job) }
     }),
   }

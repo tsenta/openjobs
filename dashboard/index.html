@@ -42,13 +42,13 @@
         <button id="filters" class="outline" aria-expanded="false" aria-controls="filter-menu"><i data-icon="filter"></i>Filter<span id="filter-count" hidden></span></button>
         <form id="filter-menu" hidden>
           <label>Status<select id="stage"><option value="">All statuses</option></select></label>
-          <label>Match score<select id="threshold"><option value="0">Any score</option><option value="50">50% and up</option><option value="70">70% and up</option><option value="85">85% and up</option></select></label>
+          <label>Keyword match<select id="threshold"><option value="0">Any score</option><option value="50">50% and up</option><option value="70">70% and up</option><option value="85">85% and up</option></select></label>
           <label class="check"><input type="checkbox" id="remote">Remote only</label>
           <div class="buttons"><button id="reset-filters" type="reset">Reset</button><button class="primary">Done</button></div>
         </form>
       </div>
-      <label class="sort outline"><i data-icon="sort"></i><span id="sort-text">Best match</span><i data-icon="down"></i>
-        <select id="sort" aria-label="Sort jobs"><option value="score">Best match</option><option value="new">Newest first</option><option value="recent">Last updated</option><option value="pay">Highest pay</option><option value="company">Company A-Z</option></select>
+      <label class="sort outline"><i data-icon="sort"></i><span id="sort-text">Best keyword match</span><i data-icon="down"></i>
+        <select id="sort" aria-label="Sort jobs"><option value="score">Best keyword match</option><option value="agent">Agent fit</option><option value="new">Newest first</option><option value="recent">Last updated</option><option value="pay">Highest pay</option><option value="company">Company A-Z</option></select>
       </label>
     </section>
     <div id="notice" role="alert" hidden></div>
@@ -69,6 +69,7 @@
         <p class="hint" id="status-hint">Changes here only update your local tracker.</p>
         <label>Private notes<textarea id="notes" rows="3" maxlength="10000" placeholder="Contacts, deadlines or next steps…"></textarea></label>
         <section class="explanation"><h3 id="score"></h3><ul id="reasons"></ul></section>
+        <section id="agent" class="agent" hidden></section>
         <section id="posting"><h3>Job description</h3><p id="description"></p></section>
         <div id="metadata" class="hint"></div>
       </div>
@@ -96,7 +97,7 @@
           <label>Min USD per year<input name="salaryMin" type="number" min="0" max="999999999" placeholder="Optional"></label>
           <label>Max USD per year<input name="salaryMax" type="number" min="0" max="999999999" placeholder="Optional"></label>
         </div>
-        <label>Description (optional)<textarea name="description" rows="4" maxlength="12000" placeholder="Paste a description for a better match score."></textarea></label>
+        <label>Description (optional)<textarea name="description" rows="4" maxlength="12000" placeholder="Paste a description for a better keyword match."></textarea></label>
       </div>
       <div class="dialog-foot">
         <p class="error" role="alert"></p>

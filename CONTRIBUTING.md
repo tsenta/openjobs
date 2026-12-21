@@ -11,7 +11,7 @@ node dist/cli.js demo --home ./demo-data
 node dist/cli.js list --home ./demo-data --json
 ```
 
-Keep personal data, private links, application identifiers, cloud account files and the generated `dist` directory out of contributions. Local commands must work without credentials. Never submit an application, send email or create a payment in tests.
+Keep personal data, private links, application identifiers, cloud account files and the generated `dist` directory out of contributions. Local commands must work without credentials. Never submit an application, send email or create a payment in tests. OpenJobs makes no model calls and ships no model keys. Judgment belongs to the person's agent through the skill in `skills/openjobs` and `openjobs record`.
 
 ## Add a public job feed
 
@@ -35,9 +35,9 @@ example: {
 },
 ```
 
-## Adjust matching
+## Adjust the keyword match
 
-The local score in `src/jobs.ts` ranks evidence. Only configured signals count toward the denominator.
+The keyword match in `src/jobs.ts` ranks evidence. It is a pre-filter for the person's own agent, not an AI judgment, so keep it fast, offline and explainable. Only configured signals count toward the denominator.
 
 | Signal | Maximum points |
 | --- | ---: |

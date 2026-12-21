@@ -289,6 +289,16 @@ textarea { resize: vertical; min-height: 76px }
 .explanation li::before { content: ""; position: absolute; left: 0; top: 3px; width: 14px; height: 14px; border: 1.25px solid var(--quiet); border-radius: 50% }
 .explanation li::after { content: ""; position: absolute; left: 5.5px; top: 6px; width: 3.5px; height: 6.5px; border: solid var(--quiet); border-width: 0 1.25px 1.25px 0; transform: rotate(45deg) }
 #posting p { color: var(--quiet); font-size: 15px; line-height: 22px; white-space: pre-wrap }
+.agent { border: 1px solid var(--edge); padding: 20px; border-radius: 8px; display: grid; gap: 10px }
+.fields .agent h3 { font: 400 26px/30px var(--serif); letter-spacing: -1px; margin-bottom: 0 }
+.agent h4 { font-size: 13px; line-height: 18px; font-weight: 500; margin: 4px 0 0 }
+.agent ul { padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 20px }
+.agent summary { cursor: pointer; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--teal) }
+.agent .draft { margin-top: 8px; padding: 12px; background: var(--panel); border-radius: 4px; font-size: 14px; line-height: 21px; white-space: pre-wrap }
+.hint.warn { color: var(--needs-you) }
+.verdict { margin-left: auto; padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; background: var(--muted); color: var(--ink); white-space: nowrap }
+.verdict.apply { background: var(--teal-tint); color: var(--teal) }
+.verdict.stale { opacity: .6 }
 .hint { font-size: 12px; line-height: 16px; color: var(--quiet) }
 #status-hint { margin-top: -10px }
 .salary { display: grid; gap: 12px; grid-template-columns: 1fr 1fr }

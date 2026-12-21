@@ -107,7 +107,7 @@ function fit(job) {
   // The ring's arc length. CSSOM properties are allowed by the page's style policy.
   badge.style.setProperty('--score', String(Math.min(100, Math.max(0, score))))
   if (score >= 100) badge.classList.add('full')
-  badge.title = score + '% match'
+  badge.title = score + '% keyword match'
   badge.setAttribute('aria-label', badge.title)
   return badge
 }
@@ -130,6 +130,12 @@ function card(job) {
   const pay = salary(job)
   const source = 'Pay not listed'
   foot.append(el('span', pay ? 'pay' : 'unknown', pay || source))
+  const verdict = job.agent?.fit
+  if (verdict) {
+    const chip = el('span', 'verdict ' + verdict.decision + (job.agent.stale ? ' stale' : ''), 'Agent ' + verdict.score + ' · ' + verdict.decision)
+    chip.title = 'Your agent\'s fit score and decision' + (job.agent.stale ? '. The résumé changed since.' : '')
+    foot.append(chip)
+  }
   if (job.notes) {
     const note = icon('note')
     note.setAttribute('class', 'glyph noted')
@@ -195,6 +201,7 @@ function lane(status, jobs) {
 const jobsById = id => data.jobs.find(job => job.id === id)
 const sorts = {
   score: (a, b) => b.score - a.score,
+  agent: (a, b) => (b.agent?.fit?.score ?? -1) - (a.agent?.fit?.score ?? -1) || b.score - a.score,
   new: (a, b) => b.createdAt.localeCompare(a.createdAt),
   recent: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
   pay: (a, b) => (b.salaryMax || b.salaryMin) - (a.salaryMax || a.salaryMin),
@@ -224,7 +231,7 @@ function render() {
   summary.textContent = (count || query.length ? visible.length + ' of ' + plural(jobs.length, 'job') : plural(jobs.length, 'job'))
   summary.append(el('span', 'dot companies'), el('span', 'companies', plural(companies, 'company', 'companies')))
   const strong = visible.filter(j => j.score >= 80).length
-  if (strong) summary.append(el('span', 'dot'), plural(strong, 'top match', 'top matches'))
+  if (strong) summary.append(el('span', 'dot'), plural(strong, 'top keyword match', 'top keyword matches'))
 
   const results = $('results')
   const position = results.scrollLeft
@@ -250,7 +257,7 @@ function render() {
     results.scrollLeft = position
   } else {
     const head = el('div', 'list-head')
-    for (const text of ['Company', 'Role', 'Location', 'Pay', 'Match', 'Status']) head.append(el('span', '', text))
+    for (const text of ['Company', 'Role', 'Location', 'Pay', 'Keyword match', 'Status']) head.append(el('span', '', text))
     results.append(head)
     addPage(results, 'list', visible, 100)
   }
@@ -320,7 +327,8 @@ function showJob(job) {
     ? 'Waiting for a cloud application update. You can edit your notes.'
     : 'Changes here only update your local tracker.'
   $('notes').value = job.notes
-  $('score').textContent = job.score + '% match'
+  $('score').textContent = job.score + '% keyword match'
+  showAgent(job.agent)
   $('reasons').replaceChildren(...job.reasons.map(reason => el('li', '', reason)))
   $('description').textContent = job.description
   $('posting').hidden = !job.description
@@ -328,6 +336,36 @@ function showJob(job) {
   $('detail').querySelector('.error').textContent = ''
   $('detail').showModal()
   $('detail').querySelector('.fields').scrollTop = 0
+}
+
+// What the person's own agent recorded with openjobs record. Read-only here, and always set as text.
+function showAgent(agent) {
+  const box = $('agent')
+  box.replaceChildren()
+  box.hidden = !agent
+  if (!agent) return
+  const fit = agent.fit
+  box.append(el('h3', '', fit ? 'Agent fit ' + fit.score + ' · ' + title(fit.decision) : 'Your agent\'s drafts'))
+  if (agent.stale) box.append(el('p', 'hint warn', 'The résumé changed after this was recorded. Ask your agent to check it again.'))
+  const group = (heading, items) => {
+    if (!items.length) return
+    box.append(el('h4', '', heading))
+    const list = el('ul')
+    for (const item of items) list.append(el('li', '', item))
+    box.append(list)
+  }
+  if (fit) {
+    group('Reasons', fit.reasons)
+    group('Why it fits', fit.strengths.map(item => item.requirement + ': “' + item.evidence + '”'))
+    group('Gaps', fit.gaps.map(item => item.requirement + (item.note ? ': ' + item.note : '')))
+  }
+  for (const [key, label] of [['resume', 'Tailored résumé'], ['letter', 'Cover letter'], ['interview', 'Interview prep']]) {
+    if (!agent[key]) continue
+    const details = el('details')
+    details.append(el('summary', '', label), el('p', 'draft', agent[key]))
+    box.append(details)
+  }
+  box.append(el('p', 'hint', 'Recorded ' + new Date(agent.updatedAt).toLocaleDateString() + (agent.by ? ' by ' + agent.by : '') + ' with openjobs record. Check every claim before you send it.'))
 }
 
 function showAdd() {

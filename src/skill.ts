@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -8,6 +9,20 @@ const folders: Record<string, string[]> = {
   openclaw: ['skills'],
 }
 
+// The packaged skill: its instructions and the guides it links to, read only when needed.
+const files = ['SKILL.md', 'references/evaluate.md', 'references/tailor.md', 'references/interview.md']
+
+// SKILL.md as earlier releases shipped it. An unedited copy of one is replaced, never an edit.
+const shipped = new Set([
+  '39aeaa643d52cdc0e80605997408ba35b81c90e903ec8c39695ff3cf57be65d6', // 0.1.0
+  'c0395cce4bd1182881f7ca7c6c5d30e4a2dcf2efd0354e019e8ecd6fd85b3d56', // 0.1.1
+])
+
+function directory(path: string) {
+  if (!lstatSync(path, {throwIfNoEntry: false})) mkdirSync(path, {mode: 0o700})
+  if (!lstatSync(path).isDirectory()) throw new Error('Expected an ordinary skill directory. No links or files allowed.')
+}
+
 // Only write a fixed workspace-relative destination. Do not change global settings or
 // replace an edited skill. A different project can use an independent version.
 export function installSkill(args: string[], cwd = process.cwd()) {
@@ -15,21 +30,35 @@ export function installSkill(args: string[], cwd = process.cwd()) {
   if (args.length !== 2 || action !== 'install' || !Object.hasOwn(folders, client)) {
     throw new Error('Use openjobs skill install codex|claude|cursor|openclaw from your agent workspace.')
   }
-  const body = readFileSync(new URL('../skills/openjobs/SKILL.md', import.meta.url), 'utf8')
   let dir = cwd
   for (const part of [...folders[client], 'openjobs']) {
     dir = join(dir, part)
-    if (!lstatSync(dir, {throwIfNoEntry: false})) mkdirSync(dir, {mode: 0o700})
-    if (!lstatSync(dir).isDirectory()) throw new Error('Expected an ordinary skill directory. No links or files allowed.')
+    directory(dir)
   }
-  const path = join(dir, 'SKILL.md')
-  const existing = lstatSync(path, {throwIfNoEntry: false})
-  if (existing) {
-    if (!existing.isFile() || existing.size !== Buffer.byteLength(body) || readFileSync(path, 'utf8') !== body) {
-      throw new Error('An existing skill differs. Save your edits and move it aside before installing.')
+  const references = lstatSync(join(dir, 'references'), {throwIfNoEntry: false})
+  if (references && !references.isDirectory()) throw new Error('Expected an ordinary skill directory. No links or files allowed.')
+  // Check every file before writing any, so a refusal leaves the folder as it was.
+  const plan = files.map(name => {
+    const body = readFileSync(new URL('../skills/openjobs/' + name, import.meta.url), 'utf8')
+    const path = join(dir, ...name.split('/'))
+    const existing = lstatSync(path, {throwIfNoEntry: false})
+    if (!existing) return {path, body, write: 'new' as const}
+    const current = existing.isFile() ? readFileSync(path, 'utf8') : undefined
+    if (current === body) return {path, body, write: false as const}
+    if (name === 'SKILL.md' && current !== undefined && shipped.has(createHash('sha256').update(current).digest('hex'))) {
+      return {path, body, write: 'upgrade' as const}
     }
-  } else {
-    writeFileSync(path, body, {flag: 'wx', mode: 0o600})
+    throw new Error('An existing skill file differs: ' + name + '. Save your edits and move the folder aside before installing.')
+  })
+  for (const file of plan) {
+    if (!file.write) continue
+    if (file.path.startsWith(join(dir, 'references'))) directory(join(dir, 'references'))
+    writeFileSync(file.path, file.body, {flag: file.write === 'new' ? 'wx' : 'w', mode: 0o600})
   }
-  return {client, path, installed: true, changed: !existing, next: 'Make openjobs available on PATH in this workspace, then start a new agent session.'}
+  const changed = plan.some(file => file.write)
+  return {
+    client, path: join(dir, 'SKILL.md'), files: plan.map(file => file.path), installed: true, changed,
+    upgraded: plan.some(file => file.write === 'upgrade'),
+    next: 'Make openjobs available on PATH in this workspace, then start a new agent session.',
+  }
 }

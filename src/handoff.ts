@@ -43,7 +43,7 @@ export function asText(jobs: Job[]) {
     const source = publishers.get(job.source) ?? 'Imported listing'
     return [
       `${index + 1}. ${title} at ${company}`,
-      `${job.score}% match · ${rationale(job)} · Source: ${source}`,
+      [`${job.score}% keyword match`, job.agent?.fit && `agent: ${job.agent.fit.decision} (${job.agent.fit.score})`, rationale(job), 'Source: ' + source].filter(Boolean).join(' · '),
       publicLink(job) ?? 'Link withheld. Check the original listing.',
     ].join('\n')
   }).join('\n\n') + '\n'
