@@ -4,6 +4,8 @@
 
 **Your AI agent finds jobs, judges fit, writes the materials, and can actually submit the application.**
 
+[openjobs.sh](https://openjobs.sh)
+
 ![OpenJobs in a terminal: the demo, a ranked list, and a search of one company's Greenhouse board](docs/demo.gif)
 
 OpenJobs gives the agent you already use (Claude Code, Codex, Cursor or OpenClaw) your résumé, a job list and a tracker on your computer. With a Tsenta account it can also hand an application to Tsenta's hosted service, which fills in the employer's form and submits it, with no browser running on your machine. Searching the Tsenta jobs database and applying through Tsenta need a Tsenta account (`openjobs login`): it comes with 100 free searches and up to 25 free applications for one candidate, then jobs cost $5 per 1,000 and applications $0.06 each from credit. Everything else, including company board search and the tracker, is free and needs no account.
