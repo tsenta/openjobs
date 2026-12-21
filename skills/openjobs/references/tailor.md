@@ -30,7 +30,7 @@ Before you write, ask the person about anything you would need that the résumé
 2. Delete or soften each statement that has no quote.
 3. Run `openjobs record ID drafts.json --check --json`. It fails on a quote missing from the résumé and on a number in the résumé or letter that the résumé does not contain. Fix each problem and run it again.
 4. Read each claim beside its quote as a skeptical recruiter would. If the claim says more than the quote, cut it back.
-5. Show the person both drafts and tell them which gaps you left out and why. Record with `openjobs record ID drafts.json` once the check passes, and run `openjobs track ID prepared` once they approve.
+5. Show the person both drafts and tell them which gaps you left out and why. Record with `openjobs record ID drafts.json` once the check passes. Run `openjobs track ID prepared` only after the person says they approve, never in the same turn you wrote the drafts.
 
 ```json
 {
