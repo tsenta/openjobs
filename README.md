@@ -6,7 +6,7 @@
 
 ![OpenJobs in a terminal: the demo, a ranked list, and a search of one company's Greenhouse board](docs/demo.gif)
 
-OpenJobs gives the agent you already use (Claude Code, Codex, Cursor or OpenClaw) your résumé, a job list and a tracker on your computer. With a Tsenta account it can also hand an application to Tsenta's hosted service, which fills in the employer's form and submits it, with no browser running on your machine. Everything else, apart from searching the Tsenta jobs database, is free and needs no account.
+OpenJobs gives the agent you already use (Claude Code, Codex, Cursor or OpenClaw) your résumé, a job list and a tracker on your computer. With a Tsenta account it can also hand an application to Tsenta's hosted service, which fills in the employer's form and submits it, with no browser running on your machine. Searching the Tsenta jobs database needs a Tsenta account (`openjobs login`) and gives 100 free searches. Everything else is free and needs no account.
 
 ## What only OpenJobs does: hosted submission
 
