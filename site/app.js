@@ -30,15 +30,18 @@
     button.hidden = false;
     if (button.tagName === "A") button.setAttribute("role", "button");
     button.setAttribute("aria-live", "polite");
+    const where = button.closest("header") ? "header" : button.closest("section[id]")?.id || "hero";
     button.addEventListener("click", async (event) => {
       event.preventDefault();
       try {
         if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
         await navigator.clipboard.writeText(text);
         show(button, "Copied");
+        window.openjobsTrack?.("copy_prompt", { where, result: "copied" });
       } catch {
         selectPrompt();
         show(button, "Selected. Press Ctrl+C or ⌘C");
+        window.openjobsTrack?.("copy_prompt", { where, result: "selected" });
       }
     });
   }
