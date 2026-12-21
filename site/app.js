@@ -1,3 +1,11 @@
+// Page analytics (site/analytics.js), loaded from here so every page that has app.js gets it.
+{
+  const analytics = document.createElement("script");
+  analytics.src = "/analytics.js";
+  analytics.async = true;
+  document.head.appendChild(analytics);
+}
+
 // The Copy prompt buttons. Without JavaScript they are links to the prompt on the page.
 (() => {
   const source = document.getElementById("prompt-text");
