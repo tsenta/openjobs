@@ -1,5 +1,7 @@
 # OpenJobs
 
+![The OpenJobs dashboard with demo jobs on a board and an agent's recorded fit for one job: score 88, apply, with résumé quotes and one gap](docs/hero.png)
+
 **Your AI agent finds jobs, judges fit, writes the materials, and can actually submit the application.**
 
 ![OpenJobs in a terminal: the demo, a ranked list, and a search of one company's Greenhouse board](docs/demo.gif)
