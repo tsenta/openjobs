@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Application API for Developers | Tsenta</title>
+<meta name="description" content="The Tsenta API applies to jobs for your users and candidates: apply by job URL, review before submit, screening questions, signed webhooks and résumé tailoring. $0.06 per submitted application.">
+<link rel="canonical" href="https://openjobs.sh/api">
+<link rel="icon" href="/assets/api/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/hedvig-letters-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/api.css">
+<link rel="alternate" type="text/markdown" href="/api.md" title="This page as markdown">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="openjobs.sh">
+<meta property="og:url" content="https://openjobs.sh/api">
+<meta property="og:title" content="Job Application API for Developers | Tsenta">
+<meta property="og:description" content="The Tsenta API applies to jobs for your users and candidates: apply by job URL, review before submit, screening questions, signed webhooks and résumé tailoring. $0.06 per submitted application.">
+<meta property="og:image" content="https://openjobs.sh/assets/api/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Send a job URL. Get back a submitted application.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Job Application API for Developers | Tsenta">
+<meta name="twitter:description" content="The Tsenta API applies to jobs for your users and candidates: apply by job URL, review before submit, screening questions, signed webhooks and résumé tailoring. $0.06 per submitted application.">
+<meta name="twitter:image" content="https://openjobs.sh/assets/api/og.png">
+<meta name="theme-color" content="#fbfbfa">
+<script src="/app.js" defer></script>
+<script src="/api.js" defer></script>
+</head>
+<body>
+<div class="tsd hedvig_letters_serif_a18eb6c-module__1cIWqW__variable hanken_grotesk_813876a7-module__A6NG5G__variable geist_mono_d8810ac5-module__xLSPdW__variable"><header class="tsd-nav">
+<div class="tsd-wrap tsd-nav-row"><div class="tsd-nav-brand"><a aria-label="Tsenta home" href="https://tsenta.com"><svg aria-hidden="true" class="tsd-lockup" fill="currentColor" viewBox="0 0 105 21.4"><path d="M27.0203 6.04161H33.5703L32.639 8.11486H27.0203V15.5664C27.0203 17.5494 28.1921 18.5109 29.9948 18.5109C31.3769 18.5109 32.5487 18.0002 33.2998 17.0385C32.9094 19.5625 30.9864 21.125 28.4323 21.125C25.4277 21.125 24.0155 19.262 24.0155 16.6179V8.11486H20.9508L27.0203 2.16555V6.04161Z"></path><path d="M82.775 6.04161H89.325L88.3937 8.11486H82.775V15.5664C82.775 17.5494 83.9468 18.5109 85.7496 18.5109C87.1317 18.5109 88.3034 18.0002 89.0546 17.0385C88.6641 19.5625 86.7411 21.125 84.187 21.125C81.1824 21.125 79.7703 19.262 79.7703 16.6179V8.11486H76.7055L82.775 2.16555V6.04161Z"></path><path d="M39.5391 5.59043C41.1314 5.59043 42.694 6.01103 43.8958 6.9124V10.1876C42.6939 8.41483 40.9512 7.30304 39.2686 7.30304C37.8264 7.30305 37.0452 8.05424 37.0452 9.13586C37.0452 10.0072 37.5259 10.6983 38.7578 11.2091L41.7023 12.5011C43.5353 13.3123 44.587 14.5443 44.587 16.6476C44.587 19.2015 42.5137 21.1243 39.3587 21.1243C37.2856 21.1243 35.6029 20.5835 34.311 19.5319L33.9504 15.7762C35.8433 18.3301 37.8865 19.3817 39.6893 19.3817C41.0113 19.3817 41.9427 18.6606 41.9428 17.4588C41.9428 16.3772 41.432 15.7461 40.3203 15.2654L37.2554 13.9434C35.3626 13.1021 34.371 11.78 34.371 9.94715C34.3711 7.42327 36.5043 5.59045 39.5391 5.59043Z"></path><path d="M53.1645 5.59043C57.6114 5.59043 60.1653 8.47493 60.1353 12.8317H48.988C48.988 16.5274 51.512 18.5104 54.9071 18.5104C57.1005 18.5104 58.9033 17.8192 59.8949 16.3771C59.6245 19.1113 57.4611 21.1243 53.6152 21.1243C49.1081 21.1243 45.9532 18.2699 45.9532 13.4326C45.9532 9.10587 48.5374 5.59043 53.1645 5.59043ZM53.0743 7.03261C50.6406 7.03261 49.1982 8.71533 49.018 11.4195H57.0406C57.0105 8.95569 55.6282 7.03261 53.0743 7.03261Z"></path><path d="M96.2263 5.59043C99.9821 5.59044 102.085 7.63366 102.085 11.4195V17.3086C102.085 18.3002 102.626 18.8708 103.528 18.8708C104.129 18.8708 104.64 18.6606 105 18.2099C104.85 20.0127 103.588 21.1243 101.935 21.1243C100.373 21.1243 99.4112 20.2831 99.1409 18.7808C98.2695 20.1029 96.5568 21.1243 94.5437 21.1243C91.7794 21.1243 89.7964 19.5319 89.7964 17.2484C89.7964 14.9049 91.6892 13.3726 94.9944 12.8017L99.0807 12.1106V11.72C99.0807 9.28618 97.6384 7.9341 95.0244 7.9341C92.831 7.93411 91.2987 8.77533 90.1868 10.548C90.5475 7.36314 92.8311 5.59043 96.2263 5.59043ZM95.7457 14.0334C93.7625 14.364 92.8912 15.3856 92.8912 16.6776C92.8912 18.1497 94.0931 18.9911 95.7757 18.9911C97.278 18.991 98.4198 18.3302 99.0807 17.3086V13.4026L95.7457 14.0334Z"></path><path d="M10.5308 8.1117H15.9407V17.1061L11.9641 21.0522H3.92713L0 17.1061V7.24249L12.8168 0L10.5308 8.1117ZM1.88775 8.88649V16.0418L4.86425 19.1973H10.8681L14.0529 16.0418V9.99945H8.03167L9.49825 4.50256L1.88775 8.88649Z"></path><path d="M70.5221 5.59043C73.7371 5.59044 75.7501 7.75381 75.7501 11.0289V18.3902C75.7501 19.2615 75.7501 19.2616 76.6816 20.6737H71.814C72.7454 19.3818 72.7456 19.3518 72.7456 18.4202V11.78C72.7455 9.37627 71.3634 8.02413 69.2301 8.02413C67.5174 8.02414 66.3456 8.77544 65.5945 10.1576V18.3602C65.5945 19.2315 65.5944 19.2316 66.526 20.6737H61.6284C62.5898 19.3818 62.5897 19.3518 62.5897 18.4202V9.25607C62.5897 8.32465 62.5898 7.66363 61.5382 6.70216L65.5945 5.83085V8.38476C66.6761 6.55194 68.4189 5.59043 70.5221 5.59043Z"></path></svg></a><span>API</span></div>
+<nav aria-label="On this page"><a href="#systems">Systems</a><a href="#handles">What it handles</a><a href="#agents">Coding agents</a><a href="#pricing">Pricing</a></nav>
+<div class="tsd-nav-actions"><a href="https://docs.tsenta.com/api/introduction/" class="tsd-btn tsd-btn-white tsd-nav-docs" data-event="api_docs_clicked">Docs</a><a href="https://platform.tsenta.com/developer/signup" class="tsd-btn tsd-btn-navy" data-event="api_access_clicked">Get an API key</a></div>
+</div>
+</header>
+<main>
+<section class="tsd-hero">
+<div class="tsd-wrap tsd-hero-copy"><h1>Send a job URL. <span>Get back a submitted application.</span></h1>
+<p class="tsd-lead">Nobody should spend 15 minutes retyping a résumé into another portal. Tsenta opens the employer's own form, creates the account, clears the CAPTCHA, answers the questions and submits it for your users.</p>
+<div class="tsd-actions"><button type="button" class="tsd-btn tsd-btn-navy tsd-btn-lg" data-copy="Set up the Tsenta API in this project with https://openjobs.sh/api/SKILL.md" data-copy-prompt=""><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label="">Copy prompt for your agent</span></button><span class="tsd-sr" aria-live="polite"></span><a href="https://platform.tsenta.com/developer/signup" class="tsd-btn tsd-btn-white tsd-btn-lg" data-event="api_access_clicked">Get an API key <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M12.97 3.97a.75.75 0 0 1 1.06 0l7.5 7.5a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 1 1-1.06-1.06l6.22-6.22H3a.75.75 0 0 1 0-1.5h16.19l-6.22-6.22a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path></svg></a></div>
+<p class="tsd-hero-note">25 free applications. No card needed.</p>
+</div>
+<div class="tsd-panel"><div class="tsd-demo"><figure class="tsd-code" aria-label="Apply with one request"><div class="tsd-code-bar"><fieldset class="tsd-code-tabs"><legend class="tsd-sr">Language</legend><button type="button" aria-pressed="true" data-show="ts">TypeScript</button><button type="button" aria-pressed="false" data-show="py">Python</button><button type="button" aria-pressed="false" data-show="curl">cURL</button></fieldset>
+<button type="button" class="tsd-copy" aria-label="Copy TypeScript request" data-copy-request=""><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button><span class="tsd-sr" aria-live="polite"></span></div>
+<pre tabindex="0" data-language="ts" data-label="TypeScript"><code><span class="tsd-tok-command">import</span> <span class="tsd-tok-punctuation">{</span> Tsenta <span class="tsd-tok-punctuation">}</span> <span class="tsd-tok-command">from</span> <span class="tsd-tok-string">"@tsenta/sdk"</span>
+
+<span class="tsd-tok-command">const</span> tsenta = <span class="tsd-tok-command">new</span> Tsenta<span class="tsd-tok-punctuation">(</span><span class="tsd-tok-punctuation">)</span>
+
+<span class="tsd-tok-command">await</span> tsenta.applications.create<span class="tsd-tok-punctuation">(</span><span class="tsd-tok-punctuation">{</span>
+  <span class="tsd-tok-key">externalUserId</span>: <span class="tsd-tok-string">"member_123"</span><span class="tsd-tok-punctuation">,</span>
+  <span class="tsd-tok-key">jobUrl</span>: <span class="tsd-tok-string" data-live="true">"<span data-job-url="">https://job-boards.greenhouse.io/example/jobs/4821</span>"</span><span class="tsd-tok-punctuation">,</span>
+  <span class="tsd-tok-key">candidate</span>: <span class="tsd-tok-punctuation">{</span>
+    <span class="tsd-tok-key">firstName</span>: <span class="tsd-tok-string">"Jordan"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">lastName</span>: <span class="tsd-tok-string">"Lee"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">email</span>: <span class="tsd-tok-string">"jordan.lee@apply.example.com"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">phone</span>: <span class="tsd-tok-string">"+13125550123"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">zip</span>: <span class="tsd-tok-string">"60616"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">resumeUrl</span>: <span class="tsd-tok-string">"https://files.example.com/jordan.pdf"</span><span class="tsd-tok-punctuation">,</span>
+  <span class="tsd-tok-punctuation">}</span><span class="tsd-tok-punctuation">,</span>
+<span class="tsd-tok-punctuation">}</span><span class="tsd-tok-punctuation">)</span></code></pre>
+<pre tabindex="0" data-language="py" data-label="Python" hidden=""><code><span class="tsd-tok-command">from</span> tsenta <span class="tsd-tok-command">import</span> Tsenta
+
+tsenta = Tsenta<span class="tsd-tok-punctuation">(</span><span class="tsd-tok-punctuation">)</span>
+
+tsenta.applications.create<span class="tsd-tok-punctuation">(</span><span class="tsd-tok-punctuation">{</span>
+    <span class="tsd-tok-key">"externalUserId"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"member_123"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">"jobUrl"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string" data-live="true">"<span data-job-url="">https://job-boards.greenhouse.io/example/jobs/4821</span>"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">"candidate"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-punctuation">{</span>
+        <span class="tsd-tok-key">"firstName"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"Jordan"</span><span class="tsd-tok-punctuation">,</span>
+        <span class="tsd-tok-key">"lastName"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"Lee"</span><span class="tsd-tok-punctuation">,</span>
+        <span class="tsd-tok-key">"email"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"jordan.lee@apply.example.com"</span><span class="tsd-tok-punctuation">,</span>
+        <span class="tsd-tok-key">"phone"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"+13125550123"</span><span class="tsd-tok-punctuation">,</span>
+        <span class="tsd-tok-key">"zip"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"60616"</span><span class="tsd-tok-punctuation">,</span>
+        <span class="tsd-tok-key">"resumeUrl"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"https://files.example.com/jordan.pdf"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-punctuation">}</span><span class="tsd-tok-punctuation">,</span>
+<span class="tsd-tok-punctuation">}</span><span class="tsd-tok-punctuation">)</span></code></pre>
+<pre tabindex="0" data-language="curl" data-label="cURL" hidden=""><code><span class="tsd-tok-command">curl</span> https://api.tsenta.com/api/v1/partner/applications <span class="tsd-tok-punctuation">\</span>
+  <span class="tsd-tok-flag">-H</span> <span class="tsd-tok-string">"Authorization: Bearer $TSENTA_PARTNER_KEY"</span> <span class="tsd-tok-punctuation">\</span>
+  <span class="tsd-tok-flag">-H</span> <span class="tsd-tok-string">"Idempotency-Key: $(uuidgen)"</span> <span class="tsd-tok-punctuation">\</span>
+  <span class="tsd-tok-flag">-H</span> <span class="tsd-tok-string">"Content-Type: application/json"</span> <span class="tsd-tok-punctuation">\</span>
+  <span class="tsd-tok-flag">-d</span> <span class="tsd-tok-punctuation">'</span><span class="tsd-tok-punctuation">{</span>
+    <span class="tsd-tok-key">"externalUserId"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"member_123"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">"jobUrl"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string" data-live="true">"<span data-job-url="">https://job-boards.greenhouse.io/example/jobs/4821</span>"</span><span class="tsd-tok-punctuation">,</span>
+    <span class="tsd-tok-key">"candidate"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-punctuation">{</span>
+      <span class="tsd-tok-key">"firstName"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"Jordan"</span><span class="tsd-tok-punctuation">,</span>
+      <span class="tsd-tok-key">"lastName"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"Lee"</span><span class="tsd-tok-punctuation">,</span>
+      <span class="tsd-tok-key">"email"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"jordan.lee@apply.example.com"</span><span class="tsd-tok-punctuation">,</span>
+      <span class="tsd-tok-key">"phone"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"+13125550123"</span><span class="tsd-tok-punctuation">,</span>
+      <span class="tsd-tok-key">"zip"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"60616"</span><span class="tsd-tok-punctuation">,</span>
+      <span class="tsd-tok-key">"resumeUrl"</span><span class="tsd-tok-punctuation">:</span> <span class="tsd-tok-string">"https://files.example.com/jordan.pdf"</span>
+    <span class="tsd-tok-punctuation">}</span>
+  <span class="tsd-tok-punctuation">}</span><span class="tsd-tok-punctuation">'</span></code></pre></figure>
+<div class="tsd-run-wrap"><img class="tsd-run-mascot" src="/assets/api/mascot-teal.webp" alt="" width="445" height="614"><div class="tsd-run"><fieldset class="tsd-run-tabs"><legend class="tsd-sr">Application system</legend><button type="button" aria-pressed="true" data-run="0">Greenhouse</button><button type="button" aria-pressed="false" data-run="1">Workday</button><button type="button" aria-pressed="false" data-run="2">Ashby</button><button type="button" aria-pressed="false" data-run="3">iCIMS</button></fieldset>
+<p class="tsd-run-time">22s</p>
+<p class="tsd-run-caption">Median time on a Greenhouse form, sped up here</p>
+<div class="tsd-run-track" aria-hidden="true"><span></span></div>
+<ol class="tsd-run-steps"><li data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span><span data-step>Résumé uploaded</span><span class="tsd-run-at">5s</span></li>
+<li data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span><span data-step>Contact details filled</span><span class="tsd-run-at">9s</span></li>
+<li data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span><span data-step>4 screening questions answered</span><span class="tsd-run-at">17s</span></li>
+<li class="tsd-run-last" data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span>Submitted<code>status: SUBMITTED</code></li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="tsd-wrap tsd-names"><p>One request applies on 100+ systems, including</p>
+<ul><li>Workday</li>
+<li>Greenhouse</li>
+<li>Lever</li>
+<li>Ashby</li>
+<li>iCIMS</li>
+<li>SuccessFactors</li>
+<li>Oracle</li>
+</ul>
+</div>
+</section>
+<section aria-label="The numbers" class="tsd-wrap">
+<ul class="tsd-stats"><li><p class="tsd-stat-value">98%</p>
+<p class="tsd-stat-label">success rate</p>
+<p class="tsd-stat-claim">The most reliable way to apply.</p>
+</li>
+<li><p class="tsd-stat-value">30s</p>
+<p class="tsd-stat-label">median to fill and submit, across every ATS</p>
+<p class="tsd-stat-claim">The fastest out there.</p>
+</li>
+<li><p class="tsd-stat-value">3M</p>
+<p class="tsd-stat-label">jobs to search and apply to</p>
+<p class="tsd-stat-claim">Or send any job URL you already have.</p>
+</li>
+<li><p class="tsd-stat-value">$0.06</p>
+<p class="tsd-stat-label">per submitted application</p>
+<p class="tsd-stat-claim">The cheapest out there.</p>
+</li>
+</ul>
+</section>
+<section id="systems" aria-labelledby="dev-systems" class="tsd-section">
+<div class="tsd-wrap tsd-systems"><div class="tsd-systems-copy"><h2 id="dev-systems">100+ application systems. The highest coverage out there.</h2>
+<p class="tsd-body">One request covers all of them, and most take under 30 seconds. You never write a line of code for a new career site, or fix one when it changes.</p>
+<p class="tsd-more">Also ADP, Phenom, Avature, Eightfold, BrassRing, Paycor, Paylocity, isolved, Cornerstone, CareerPlug, Crelate, PageUp, Teamtailor, Comeet, UKG Ready, Pinpoint, Paycom, Recruitee, Trakstar, TalentReef, HiBob, Zoho Recruit, Breezy HR, Personio and more.</p>
+</div>
+<figure class="tsd-chart"><ol><li><span class="tsd-chart-name">Dayforce</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w7-81"></span></span><span class="tsd-chart-time">10s</span></li>
+<li><span class="tsd-chart-name">Workable</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w11-72"></span></span><span class="tsd-chart-time">15s</span></li>
+<li><span class="tsd-chart-name">Rippling</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w13-28"></span></span><span class="tsd-chart-time">17s</span></li>
+<li><span class="tsd-chart-name">JazzHR</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w14-84"></span></span><span class="tsd-chart-time">19s</span></li>
+<li><span class="tsd-chart-name">Greenhouse</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w17-19"></span></span><span class="tsd-chart-time">22s</span></li>
+<li><span class="tsd-chart-name">SuccessFactors</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w17-97"></span></span><span class="tsd-chart-time">23s</span></li>
+<li><span class="tsd-chart-name">BambooHR</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w19-53"></span></span><span class="tsd-chart-time">25s</span></li>
+<li><span class="tsd-chart-name">Oracle</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w20-31"></span></span><span class="tsd-chart-time">26s</span></li>
+<li><span class="tsd-chart-name">UltiPro</span><span class="tsd-chart-bar" aria-hidden="true"><span class="tsd-w22-66"></span></span><span class="tsd-chart-time">29s</span></li>
+<li><span class="tsd-chart-name">Lever</span><span class="tsd-chart-bar" aria-hidden="true"><span data-slow="true" class="tsd-w27-34"></span></span><span class="tsd-chart-time">35s</span></li>
+<li><span class="tsd-chart-name">Ashby</span><span class="tsd-chart-bar" aria-hidden="true"><span data-slow="true" class="tsd-w29-69"></span></span><span class="tsd-chart-time">38s</span></li>
+<li><span class="tsd-chart-name">SmartRecruiters</span><span class="tsd-chart-bar" aria-hidden="true"><span data-slow="true" class="tsd-w29-69"></span></span><span class="tsd-chart-time">38s</span></li>
+<li><span class="tsd-chart-name">iCIMS</span><span class="tsd-chart-bar" aria-hidden="true"><span data-slow="true" class="tsd-w71-88"></span></span><span class="tsd-chart-time">1m 32s</span></li>
+<li><span class="tsd-chart-name">Workday</span><span class="tsd-chart-bar" aria-hidden="true"><span data-slow="true" class="tsd-w100-00"></span></span><span class="tsd-chart-time">2m 08s</span></li>
+</ol>
+<figcaption>Median time on the form for applications sent through the API, December 8 to 22, 2026. Time before a form opens isn't included.</figcaption></figure>
+</div>
+</section>
+<section id="handles" aria-labelledby="dev-handles" class="tsd-section">
+<div class="tsd-wrap tsd-handles"><div class="tsd-handles-copy"><h2 id="dev-handles">Filling the form is the easy part.</h2>
+<p class="tsd-body">CAPTCHAs, logins, emailed codes and odd questions are where applications get stuck. Tsenta handles them, and asks you when it should.</p>
+</div>
+<ul class="tsd-panels"><li data-feature="captchas"><div class="tsd-panels-copy"><h3>It takes care of the CAPTCHA.</h3>
+<p>Tsenta handles CAPTCHAs end to end. There's no solver to buy or wire in, and nothing for your user to click.</p>
+</div>
+<div class="tsd-panels-card" aria-hidden="true"><div><p class="tsd-card-kicker">Example Co. Careers, last step</p>
+<p class="tsd-captcha"><span><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="18" width="18" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span>I'm not a robot</p>
+<p class="tsd-done"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Cleared by Tsenta</p>
+</div>
+</div>
+</li>
+<li data-feature="accounts"><div class="tsd-panels-copy"><h3>It signs up, so your user doesn't.</h3>
+<p>When a career site wants an account, Tsenta makes one and reads the emailed code or link, from a Tsenta inbox, the candidate's Gmail or a mailbox you host.</p>
+</div>
+<div class="tsd-panels-card" aria-hidden="true"><div class="tsd-mail"><p class="tsd-card-kicker">Tsenta inbox, jordan.lee</p>
+<p class="tsd-mail-from">Example Co. Careers</p>
+<p class="tsd-mail-subject">Your verification code</p>
+<p class="tsd-mail-code">481 203</p>
+<p class="tsd-done"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Read and entered by Tsenta</p>
+</div>
+</div>
+</li>
+<li data-feature="questions"><div class="tsd-panels-copy"><h3>It asks instead of guessing.</h3>
+<p>A question the candidate's details don't answer comes back to you with its choices. Send the answer and the application carries on.</p>
+</div>
+<div class="tsd-panels-card" aria-hidden="true"><div><p class="tsd-card-kicker">status: NEEDS_ANSWERS</p>
+<p class="tsd-card-title">Which shifts can you work?</p>
+<ul class="tsd-choices"><li>Days only</li>
+<li data-picked="true">Days and weekends <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></li>
+<li>Nights</li>
+</ul>
+<p class="tsd-card-foot">Answered by your user, in your app</p>
+</div>
+</div>
+</li>
+<li data-feature="review"><div class="tsd-panels-copy"><h3>It waits for a yes, if you want one.</h3>
+<p>Turn on review and Tsenta stops at the filled form. Your team or your user edits it, approves it, or rejects it and gets the credit back.</p>
+</div>
+<div class="tsd-panels-card" aria-hidden="true"><div><p class="tsd-card-kicker">status: NEEDS_REVIEW</p>
+<dl class="tsd-fields"><div><dt>Résumé</dt><dd>jordan-lee.pdf</dd></div>
+<div><dt>Years with SQL</dt><dd>4</dd></div>
+<div><dt>Authorized to work in the US</dt><dd>Yes</dd></div>
+</dl>
+<p class="tsd-verdict"><span>Approve</span><span>Edit</span><span>Reject</span></p>
+</div>
+</div>
+</li>
+<li data-feature="webhooks"><div class="tsd-panels-copy"><h3>It tells you what happened.</h3>
+<p>Every status change is posted to your URL, signed with HMAC-SHA256 and retried for up to 24 hours.</p>
+</div>
+<div class="tsd-panels-card" aria-hidden="true"><div><p class="tsd-card-kicker">POST your-app.com/webhooks/tsenta</p>
+<ol class="tsd-events"><li><code>QUEUED</code><span><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Signed</span></li>
+<li><code>NEEDS_ANSWERS</code><span><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Signed</span></li>
+<li><code>SUBMITTED</code><span><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Signed</span></li>
+</ol>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<ul class="tsd-wrap tsd-extras"><li><h3>Résumé tailoring</h3>
+<p>Ask for it on an application and Tsenta tailors the résumé to the job before it applies.</p>
+</li>
+<li><h3>Cover letters</h3>
+<p>Send your own for free, or have Tsenta write one where the form takes it.</p>
+</li>
+<li><h3>Job search</h3>
+<p>Search 3 million jobs by title, place, salary and visa sponsorship, then apply to a result.</p>
+</li>
+</ul>
+</section>
+<section id="own" aria-labelledby="dev-own" class="tsd-section">
+<div class="tsd-wrap tsd-own"><div class="tsd-bill"><dl><div><dt>Cloud browsers</dt><dd>Included</dd></div>
+<div><dt>Proxies</dt><dd>Included</dd></div>
+<div><dt>CAPTCHA solving</dt><dd>Included</dd></div>
+<div><dt>Inboxes for emailed codes</dt><dd>Included</dd></div>
+<div><dt>AI to answer the questions</dt><dd>Included</dd></div>
+<div><dt>Retries and monitoring</dt><dd>Included</dd></div>
+<div><dt>Fixes when a career site changes</dt><dd>Included</dd></div>
+<div class="tsd-bill-total"><dt>Per submitted application<span>Failed applications are refunded.</span></dt><dd>$0.06</dd></div>
+</dl>
+</div>
+<div class="tsd-own-copy"><h2 id="dev-own">Cheaper than running your own.</h2>
+<p class="tsd-body">An apply bot in production needs everything on this bill, plus someone to fix it each time a career site changes. With Tsenta there's nothing to manage.</p>
+</div>
+</div>
+</section>
+<section id="agents" aria-labelledby="dev-agents" class="tsd-dark">
+<svg aria-hidden="true" class="tsd-arcs" fill="none" preserveAspectRatio="xMidYMid slice" stroke="currentColor" viewBox="0 0 1440 900"><ellipse cx="720" cy="620" rx="1240" ry="540"></ellipse><ellipse cx="720" cy="620" rx="900" ry="390"></ellipse><ellipse cx="720" cy="620" rx="590" ry="260"></ellipse><path d="M720 0v900M330 0Q520 470 610 900M1110 0Q920 470 830 900M-40 90Q340 560 470 900M1480 90Q1100 560 970 900"></path></svg><div class="tsd-wrap tsd-agents"><h2 id="dev-agents">Your coding agent can do the integration.</h2>
+<p class="tsd-body">Paste one line. It asks what it needs once, works in the sandbox, and stops before anything reaches a real employer.</p>
+<div class="tsd-prompt-wrap"><img class="tsd-prompt-mascot" src="/assets/api/mascot-teal.webp" alt="" loading="lazy" width="445" height="614"><div class="tsd-prompt"><p class="tsd-card-kicker">Give this to your coding agent</p>
+<p class="tsd-prompt-text">Set up the Tsenta API in this project with https://openjobs.sh/api/SKILL.md</p>
+<div class="tsd-prompt-foot"><span>It works in Claude Code, Codex, Cursor and any agent that reads the web.</span><button type="button" class="tsd-btn tsd-btn-teal" data-copy="Set up the Tsenta API in this project with https://openjobs.sh/api/SKILL.md" data-copy-prompt=""><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label="">Copy prompt for your agent</span></button><span class="tsd-sr" aria-live="polite"></span></div>
+</div>
+</div>
+<ul class="tsd-tools"><li><h3>Agent skill</h3>
+<p>A setup runbook for Claude Code, Codex, Cursor and other agents. It asks you what it needs once and keeps your key out of the chat.</p>
+<div class="tsd-tool-lines"><div class="tsd-tool-line"><code>npx skills add https://openjobs.sh --skill tsenta-api</code><button type="button" class="tsd-copy" aria-label="Copy npx skills add https://openjobs.sh --skill tsenta-api" data-copy="npx skills add https://openjobs.sh --skill tsenta-api"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button><span class="tsd-sr" aria-live="polite"></span></div>
+</div>
+</li>
+<li><h3>Docs MCP server</h3>
+<p>Your agent searches and reads every guide while it works. No key needed.</p>
+<div class="tsd-tool-lines"><div class="tsd-tool-line"><code>claude mcp add --transport http tsenta-docs https://docs.tsenta.com/mcp</code><button type="button" class="tsd-copy" aria-label="Copy claude mcp add --transport http tsenta-docs https://docs.tsenta.com/mcp" data-copy="claude mcp add --transport http tsenta-docs https://docs.tsenta.com/mcp"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button><span class="tsd-sr" aria-live="polite"></span></div>
+</div>
+</li>
+<li><h3>SDKs</h3>
+<p>Typed clients for TypeScript, Python and Go that retry safely and verify webhooks.</p>
+<div class="tsd-tool-lines"><div class="tsd-tool-line"><code>npm install @tsenta/sdk</code><button type="button" class="tsd-copy" aria-label="Copy npm install @tsenta/sdk" data-copy="npm install @tsenta/sdk"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button><span class="tsd-sr" aria-live="polite"></span></div>
+<div class="tsd-tool-line"><code>pip install tsenta</code><button type="button" class="tsd-copy" aria-label="Copy pip install tsenta" data-copy="pip install tsenta"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button><span class="tsd-sr" aria-live="polite"></span></div>
+<div class="tsd-tool-line"><code>go get github.com/tsenta/tsenta-go</code><button type="button" class="tsd-copy" aria-label="Copy go get github.com/tsenta/tsenta-go" data-copy="go get github.com/tsenta/tsenta-go"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button><span class="tsd-sr" aria-live="polite"></span></div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+<section id="pricing" aria-labelledby="dev-pricing" class="tsd-section">
+<div class="tsd-wrap"><div class="tsd-pricing"><div class="tsd-pricing-copy"><h2 id="dev-pricing">Pay when it's submitted.</h2>
+<p class="tsd-body">Six cents for each application that goes through. No subscription and no seats.</p>
+<p class="tsd-pricing-note">Buy prepaid credit by card, starting at $5. For an invoice or volume pricing, write to <a href="mailto:founders@tsenta.com">founders@tsenta.com</a>.</p>
+</div>
+<div class="tsd-price"><p class="tsd-price-main"><span>$0.06</span> per submitted application</p>
+<p class="tsd-price-body">A failed application is refunded, and so is one you reject at review.</p>
+<dl><div><dt>+$0.06</dt><dd>for résumé tailoring, charged only when it's used</dd></div>
+<div><dt>+$0.03</dt><dd>for a cover letter we write, charged only when it's used</dd></div>
+<div><dt>$5</dt><dd>per 1,000 jobs from job search, after the first 100 free searches</dd></div>
+</dl>
+<a href="https://platform.tsenta.com/developer/signup" class="tsd-btn tsd-btn-navy tsd-btn-lg" data-event="api_access_clicked">Start with 25 free</a></div>
+</div>
+</div>
+</section>
+<section aria-labelledby="dev-faq" class="tsd-section tsd-faq-section">
+<div class="tsd-wrap tsd-faq"><h2 id="dev-faq">Before you build</h2>
+<div><details><summary>How long does an application take?</summary><p>The median is 30 seconds to fill and submit, across every ATS. Systems with accounts and many pages take a minute or two. An application can also wait a few minutes in line before its form opens.</p>
+</details>
+<details><summary>What happens when one fails?</summary><p>You get a failed event with the reason, and the credit goes back to your balance. An application counts as sent only when its status is SUBMITTED.</p>
+</details>
+<details><summary>Do my users need a Tsenta account?</summary><p>No. You send their details with your own ID for them, and they stay inside your product.</p>
+</details>
+<details><summary>Can I try it without applying to a real job?</summary><p>Yes. A sandbox key runs the whole flow on sample jobs, screening question and webhooks included, and nothing reaches an employer.</p>
+</details>
+<details><summary>Is there anything Tsenta won't apply to?</summary><p>Apply only with each candidate's permission for each employer. Tsenta never applies to a recruiting agency, staffing firm or job board.</p>
+</details>
+</div>
+</div>
+</section>
+</main>
+<footer class="tsd-footer">
+<div class="tsd-wrap"><div class="tsd-closing"><img src="/assets/api/mascot.webp" alt="" loading="lazy" width="547" height="771"><div><h2>Your first 25 applications are free.</h2>
+<p>No card needed. Start in the sandbox and go live when you're ready.</p>
+<div class="tsd-actions"><button type="button" class="tsd-btn tsd-btn-white tsd-btn-lg" data-copy="Set up the Tsenta API in this project with https://openjobs.sh/api/SKILL.md" data-copy-prompt=""><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label="">Copy prompt for your agent</span></button><span class="tsd-sr" aria-live="polite"></span><a href="https://docs.tsenta.com/api/introduction/" class="tsd-btn tsd-btn-line tsd-btn-lg" data-event="api_docs_clicked">Read the docs</a></div>
+</div>
+</div>
+</div>
+<div class="tsd-wrap tsd-foot"><div><svg aria-hidden="true" class="tsd-lockup tsd-lockup-foot" fill="currentColor" viewBox="0 0 105 21.4"><path d="M27.0203 6.04161H33.5703L32.639 8.11486H27.0203V15.5664C27.0203 17.5494 28.1921 18.5109 29.9948 18.5109C31.3769 18.5109 32.5487 18.0002 33.2998 17.0385C32.9094 19.5625 30.9864 21.125 28.4323 21.125C25.4277 21.125 24.0155 19.262 24.0155 16.6179V8.11486H20.9508L27.0203 2.16555V6.04161Z"></path><path d="M82.775 6.04161H89.325L88.3937 8.11486H82.775V15.5664C82.775 17.5494 83.9468 18.5109 85.7496 18.5109C87.1317 18.5109 88.3034 18.0002 89.0546 17.0385C88.6641 19.5625 86.7411 21.125 84.187 21.125C81.1824 21.125 79.7703 19.262 79.7703 16.6179V8.11486H76.7055L82.775 2.16555V6.04161Z"></path><path d="M39.5391 5.59043C41.1314 5.59043 42.694 6.01103 43.8958 6.9124V10.1876C42.6939 8.41483 40.9512 7.30304 39.2686 7.30304C37.8264 7.30305 37.0452 8.05424 37.0452 9.13586C37.0452 10.0072 37.5259 10.6983 38.7578 11.2091L41.7023 12.5011C43.5353 13.3123 44.587 14.5443 44.587 16.6476C44.587 19.2015 42.5137 21.1243 39.3587 21.1243C37.2856 21.1243 35.6029 20.5835 34.311 19.5319L33.9504 15.7762C35.8433 18.3301 37.8865 19.3817 39.6893 19.3817C41.0113 19.3817 41.9427 18.6606 41.9428 17.4588C41.9428 16.3772 41.432 15.7461 40.3203 15.2654L37.2554 13.9434C35.3626 13.1021 34.371 11.78 34.371 9.94715C34.3711 7.42327 36.5043 5.59045 39.5391 5.59043Z"></path><path d="M53.1645 5.59043C57.6114 5.59043 60.1653 8.47493 60.1353 12.8317H48.988C48.988 16.5274 51.512 18.5104 54.9071 18.5104C57.1005 18.5104 58.9033 17.8192 59.8949 16.3771C59.6245 19.1113 57.4611 21.1243 53.6152 21.1243C49.1081 21.1243 45.9532 18.2699 45.9532 13.4326C45.9532 9.10587 48.5374 5.59043 53.1645 5.59043ZM53.0743 7.03261C50.6406 7.03261 49.1982 8.71533 49.018 11.4195H57.0406C57.0105 8.95569 55.6282 7.03261 53.0743 7.03261Z"></path><path d="M96.2263 5.59043C99.9821 5.59044 102.085 7.63366 102.085 11.4195V17.3086C102.085 18.3002 102.626 18.8708 103.528 18.8708C104.129 18.8708 104.64 18.6606 105 18.2099C104.85 20.0127 103.588 21.1243 101.935 21.1243C100.373 21.1243 99.4112 20.2831 99.1409 18.7808C98.2695 20.1029 96.5568 21.1243 94.5437 21.1243C91.7794 21.1243 89.7964 19.5319 89.7964 17.2484C89.7964 14.9049 91.6892 13.3726 94.9944 12.8017L99.0807 12.1106V11.72C99.0807 9.28618 97.6384 7.9341 95.0244 7.9341C92.831 7.93411 91.2987 8.77533 90.1868 10.548C90.5475 7.36314 92.8311 5.59043 96.2263 5.59043ZM95.7457 14.0334C93.7625 14.364 92.8912 15.3856 92.8912 16.6776C92.8912 18.1497 94.0931 18.9911 95.7757 18.9911C97.278 18.991 98.4198 18.3302 99.0807 17.3086V13.4026L95.7457 14.0334Z"></path><path d="M10.5308 8.1117H15.9407V17.1061L11.9641 21.0522H3.92713L0 17.1061V7.24249L12.8168 0L10.5308 8.1117ZM1.88775 8.88649V16.0418L4.86425 19.1973H10.8681L14.0529 16.0418V9.99945H8.03167L9.49825 4.50256L1.88775 8.88649Z"></path><path d="M70.5221 5.59043C73.7371 5.59044 75.7501 7.75381 75.7501 11.0289V18.3902C75.7501 19.2615 75.7501 19.2616 76.6816 20.6737H71.814C72.7454 19.3818 72.7456 19.3518 72.7456 18.4202V11.78C72.7455 9.37627 71.3634 8.02413 69.2301 8.02413C67.5174 8.02414 66.3456 8.77544 65.5945 10.1576V18.3602C65.5945 19.2315 65.5944 19.2316 66.526 20.6737H61.6284C62.5898 19.3818 62.5897 19.3518 62.5897 18.4202V9.25607C62.5897 8.32465 62.5898 7.66363 61.5382 6.70216L65.5945 5.83085V8.38476C66.6761 6.55194 68.4189 5.59043 70.5221 5.59043Z"></path></svg><p>Backed by Y Combinator.</p>
+</div>
+<nav aria-label="Build"><h2>Build</h2>
+<a href="https://docs.tsenta.com/api/introduction/">Docs</a><a href="https://docs.tsenta.com/sdks/quickstart/">SDKs</a><a href="https://docs.tsenta.com/api/reference/introduction/">API reference</a><a href="https://docs.tsenta.com/partner-openapi.json">OpenAPI</a><a href="https://docs.tsenta.com/llms.txt">llms.txt</a><a href="/">OpenJobs, built on this</a></nav>
+<nav aria-label="Tsenta"><h2>Tsenta</h2>
+<a href="https://tsenta.com">For job seekers</a><a href="https://tsenta.com/employers">For employers</a><a href="https://tsenta.com/blog">Blog</a><a href="mailto:founders@tsenta.com">Contact</a></nav>
+<nav aria-label="Legal"><h2>Legal</h2>
+<a href="https://tsenta.com/developer-terms">Developer terms</a><a href="https://tsenta.com/terms">Terms</a><a href="https://tsenta.com/privacy">Privacy</a></nav>
+</div>
+<div class="tsd-wrap"><p class="tsd-foot-base"><span>© Tsenta</span><a data-markdown-twin-link="" href="/api.md" type="text/markdown">Markdown for AI agents</a></p>
+</div>
+<svg aria-hidden="true" class="tsd-giant" fill="currentColor" viewBox="0 0 105 21.4"><path d="M27.0203 6.04161H33.5703L32.639 8.11486H27.0203V15.5664C27.0203 17.5494 28.1921 18.5109 29.9948 18.5109C31.3769 18.5109 32.5487 18.0002 33.2998 17.0385C32.9094 19.5625 30.9864 21.125 28.4323 21.125C25.4277 21.125 24.0155 19.262 24.0155 16.6179V8.11486H20.9508L27.0203 2.16555V6.04161Z"></path><path d="M82.775 6.04161H89.325L88.3937 8.11486H82.775V15.5664C82.775 17.5494 83.9468 18.5109 85.7496 18.5109C87.1317 18.5109 88.3034 18.0002 89.0546 17.0385C88.6641 19.5625 86.7411 21.125 84.187 21.125C81.1824 21.125 79.7703 19.262 79.7703 16.6179V8.11486H76.7055L82.775 2.16555V6.04161Z"></path><path d="M39.5391 5.59043C41.1314 5.59043 42.694 6.01103 43.8958 6.9124V10.1876C42.6939 8.41483 40.9512 7.30304 39.2686 7.30304C37.8264 7.30305 37.0452 8.05424 37.0452 9.13586C37.0452 10.0072 37.5259 10.6983 38.7578 11.2091L41.7023 12.5011C43.5353 13.3123 44.587 14.5443 44.587 16.6476C44.587 19.2015 42.5137 21.1243 39.3587 21.1243C37.2856 21.1243 35.6029 20.5835 34.311 19.5319L33.9504 15.7762C35.8433 18.3301 37.8865 19.3817 39.6893 19.3817C41.0113 19.3817 41.9427 18.6606 41.9428 17.4588C41.9428 16.3772 41.432 15.7461 40.3203 15.2654L37.2554 13.9434C35.3626 13.1021 34.371 11.78 34.371 9.94715C34.3711 7.42327 36.5043 5.59045 39.5391 5.59043Z"></path><path d="M53.1645 5.59043C57.6114 5.59043 60.1653 8.47493 60.1353 12.8317H48.988C48.988 16.5274 51.512 18.5104 54.9071 18.5104C57.1005 18.5104 58.9033 17.8192 59.8949 16.3771C59.6245 19.1113 57.4611 21.1243 53.6152 21.1243C49.1081 21.1243 45.9532 18.2699 45.9532 13.4326C45.9532 9.10587 48.5374 5.59043 53.1645 5.59043ZM53.0743 7.03261C50.6406 7.03261 49.1982 8.71533 49.018 11.4195H57.0406C57.0105 8.95569 55.6282 7.03261 53.0743 7.03261Z"></path><path d="M96.2263 5.59043C99.9821 5.59044 102.085 7.63366 102.085 11.4195V17.3086C102.085 18.3002 102.626 18.8708 103.528 18.8708C104.129 18.8708 104.64 18.6606 105 18.2099C104.85 20.0127 103.588 21.1243 101.935 21.1243C100.373 21.1243 99.4112 20.2831 99.1409 18.7808C98.2695 20.1029 96.5568 21.1243 94.5437 21.1243C91.7794 21.1243 89.7964 19.5319 89.7964 17.2484C89.7964 14.9049 91.6892 13.3726 94.9944 12.8017L99.0807 12.1106V11.72C99.0807 9.28618 97.6384 7.9341 95.0244 7.9341C92.831 7.93411 91.2987 8.77533 90.1868 10.548C90.5475 7.36314 92.8311 5.59043 96.2263 5.59043ZM95.7457 14.0334C93.7625 14.364 92.8912 15.3856 92.8912 16.6776C92.8912 18.1497 94.0931 18.9911 95.7757 18.9911C97.278 18.991 98.4198 18.3302 99.0807 17.3086V13.4026L95.7457 14.0334Z"></path><path d="M10.5308 8.1117H15.9407V17.1061L11.9641 21.0522H3.92713L0 17.1061V7.24249L12.8168 0L10.5308 8.1117ZM1.88775 8.88649V16.0418L4.86425 19.1973H10.8681L14.0529 16.0418V9.99945H8.03167L9.49825 4.50256L1.88775 8.88649Z"></path><path d="M70.5221 5.59043C73.7371 5.59044 75.7501 7.75381 75.7501 11.0289V18.3902C75.7501 19.2615 75.7501 19.2616 76.6816 20.6737H71.814C72.7454 19.3818 72.7456 19.3518 72.7456 18.4202V11.78C72.7455 9.37627 71.3634 8.02413 69.2301 8.02413C67.5174 8.02414 66.3456 8.77544 65.5945 10.1576V18.3602C65.5945 19.2315 65.5944 19.2316 66.526 20.6737H61.6284C62.5898 19.3818 62.5897 19.3518 62.5897 18.4202V9.25607C62.5897 8.32465 62.5898 7.66363 61.5382 6.70216L65.5945 5.83085V8.38476C66.6761 6.55194 68.4189 5.59043 70.5221 5.59043Z"></path></svg></footer>
+</div>
+</body>
+</html>

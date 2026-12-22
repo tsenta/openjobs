@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "tsenta-api",
+      "type": "skill-md",
+      "description": "Integrate the Tsenta API, which applies to jobs for a product's users and candidates. Send a job posting's URL and a candidate's details, and Tsenta fills and submits the application on supported company career sites. Use when a developer asks to add job applications, auto apply, job search or the Tsenta SDK to their product. Covers the sandbox key, the TypeScript, Python and Go SDKs, a first sandbox application, webhooks and going live.",
+      "url": "/.well-known/agent-skills/tsenta-api/SKILL.md",
+      "digest": "sha256:cd5bb1740ba7ae19665eaaa83ef150fca343cf521464d7beaa734e87671dd0a1"
+    }
+  ]
+}
