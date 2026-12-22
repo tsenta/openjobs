@@ -16,6 +16,7 @@
 
 ## Docs
 
+- [Tsenta API for developers](https://openjobs.sh/api.md): add job applications to your own product, with one request per job. Agent skill: https://openjobs.sh/api/SKILL.md
 - [Jobs database API](https://docs.tsenta.com/api/jobs-database/)
 - [API reference](https://docs.tsenta.com/api/introduction)
 - [Prices and credits](https://docs.tsenta.com/api/credits/)
