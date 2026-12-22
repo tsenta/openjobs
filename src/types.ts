@@ -41,6 +41,25 @@ export interface Job {
   listingEnvironment?: 'sandbox' | 'live'
   /** What the person's own AI agent recorded with openjobs record. OpenJobs makes no model calls. */
   agent?: AgentRecord
+  /** Whether the posting is still open on the employer's own system, from openjobs verify. */
+  liveness?: Liveness
+}
+
+export const LIVENESS = ['live', 'gone', 'reposted', 'unknown'] as const
+
+export interface Liveness {
+  state: typeof LIVENESS[number]
+  /** One sentence a person can check against the posting. */
+  reason: string
+  checkedAt: string
+  /** Where it was checked: greenhouse, lever, ashby, smartrecruiters, workday or page. */
+  system?: string
+  /** When the employer's system says the posting went up, if it says. */
+  postedAt?: string
+  /** The employer system's ID for the posting that was found. */
+  postingId?: string
+  /** For a repost, the link where the same role is listed now. */
+  url?: string
 }
 
 export interface AgentFit {

@@ -35,6 +35,15 @@ example: {
 },
 ```
 
+## Check a new hiring system in verify
+
+`openjobs verify` lives in `src/verify.ts`. A whole-board system (Greenhouse, Lever, Ashby) goes in `boards`: one read answers every saved job on that board and shows reposts. A system that is read one posting at a time (SmartRecruiters, Workday) gets its own small function.
+
+1. Recognise its links in `locate()`. Accept only HTTPS, validate board names with `BOARD_SLUG` and posting IDs with a strict pattern, and fall back to `page` for anything else.
+2. Read it with `readPublic` so the timeout and size cap apply. Send only the posting's link, board name and ID.
+3. Call a posting gone only when the system answered and the posting is missing or closed. A timeout, a 403, a 429, a 5xx or an unexpected response throws, which reports unknown. Give every result a reason a person can check.
+4. Test it in `tests/verify.test.ts` with synthetic responses and a mocked request: live, gone, missing board, failure and malformed links.
+
 ## Adjust the keyword match
 
 The keyword match in `src/jobs.ts` ranks evidence. It is a pre-filter for the person's own agent, not an AI judgment, so keep it fast, offline and explainable. Only configured signals count toward the denominator.

@@ -1,4 +1,4 @@
-import type { AgentRecord, Job, Profile } from './types.ts'
+import type { AgentRecord, Job, Liveness, Profile } from './types.ts'
 import type { prepare } from './prepare.ts'
 import type { ImportIssue } from './files.ts'
 import type { agentSummary } from './agent.ts'
@@ -48,6 +48,13 @@ function agentView(agent: AgentRecord | undefined, stale: string[] = []) {
   ].filter(Boolean).join('\n')
 }
 
+const OPENNESS = {live: 'live', gone: 'closed', reposted: 'reposted', unknown: 'not checked'}
+
+function openness(liveness?: Liveness) {
+  return liveness ? 'Posting ' + OPENNESS[liveness.state] + ' · ' + liveness.reason + (liveness.url ? ' ' + liveness.url : '') +
+    '  (' + liveness.checkedAt.slice(0, 10) + ')' : ''
+}
+
 function jobView(job: Job & {agentStale?: string[]}) {
   const salary = [job.salaryMin && usd(job.salaryMin), job.salaryMax && usd(job.salaryMax)].filter(Boolean).join(' to ')
   const arrangement = job.remote ? 'remote' : job.remoteKnown ? 'onsite or hybrid' : ''
@@ -56,6 +63,7 @@ function jobView(job: Job & {agentStale?: string[]}) {
     [job.score + '% keyword match', agentFit(job.agent?.fit, job.agentStale?.includes('fit')), job.status, job.id].filter(Boolean).join('  ·  '),
     [job.location, arrangement, salary && salary + ' per year'].filter(Boolean).join('  ·  '),
     job.source + '  ·  ' + job.url,
+    openness(job.liveness),
     job.listingId && `Tsenta listing ${job.listingId} (${job.listingEnvironment})  ·  ${job.canApply ? 'apply with openjobs cloud apply ' + job.id + (job.listingEnvironment === 'live' ? ' --live' : '') : 'Tsenta cannot apply to this one'}`,
     section('Keyword evidence', job.reasons),
     section('Gaps to check', job.gaps),
@@ -91,6 +99,7 @@ function listView(result: JobList) {
       : `${result.jobs.length} shown · ${result.total} matching · ${result.workspaceTotal} total`,
     ...result.jobs.map(job =>
       [job.id, String(job.score).padStart(3) + '%', job.status.padEnd(11), role(job) + (job.agent?.score === undefined ? '' : '  ·  ' + agentFit(job.agent, job.agent.stale)) +
+        (job.liveness && job.liveness.state !== 'unknown' && job.liveness.state !== 'live' ? '  ·  posting ' + OPENNESS[job.liveness.state] : '') +
         (job.new === undefined ? '' : (job.location ? '  ·  ' + job.location : '') + (job.new ? '  ·  new' : '  ·  already saved'))].join('  ')),
     result.limited,
     result.stoppedReason,
@@ -138,7 +147,21 @@ function recordView(result: RecordResult) {
   ].join('\n')
 }
 
+type VerifyResult = {checked: number, counts: Record<string, number>, jobs: (Pick<Job, 'id' | 'title' | 'company'> & {liveness?: Liveness})[], next: string}
+
+function verifyView(result: VerifyResult) {
+  const counts = Object.entries(result.counts).filter(([, n]) => n).map(([state, n]) => n + ' ' + OPENNESS[state as Liveness['state']])
+  return [
+    'Checked ' + count(result.checked, 'job') + (counts.length ? '   ·   ' + counts.join(' · ') : ''),
+    ...result.jobs.map(job => [job.id, (OPENNESS[job.liveness!.state]).padEnd(11), job.title + ' · ' + job.company].join('  ') +
+      '\n' + ' '.repeat(14) + job.liveness!.reason + (job.liveness!.url ? ' ' + job.liveness!.url : '')),
+    result.next,
+  ].join('\n')
+}
+
+
 export function localView(value: object) {
+  if ('checked' in value && 'counts' in value && 'jobs' in value) return verifyView(value as VerifyResult)
   if ('valid' in value && 'checked' in value && 'saved' in value) return recordView(value as RecordResult)
   if ('cleared' in value && 'id' in value) return value.cleared ? 'Removed the agent record from ' + value.id : 'No agent record on ' + value.id
   if ('profile' in value && 'resumeCharacters' in value) return profileView(value as ProfileView)

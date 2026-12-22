@@ -51,35 +51,53 @@ const feeds: Record<string, Feed> = {
 
 export const sources = Object.keys(feeds)
 
+// A company board slug as the publishers use it in their public URLs.
+export const BOARD_SLUG = /^[a-z0-9][a-z0-9_-]{0,100}$/i
+
+export interface PublicPage {
+  status: number
+  body: string
+}
+
+// One request to a public job source: a fixed timeout, a size cap and no cookies, profile or résumé data.
+// Any HTTP status comes back so a caller can tell a missing posting from a failure; a network error,
+// timeout or oversized body throws.
+export async function readPublic(url: string, request: typeof fetch = fetch,
+  {accept = 'application/json', redirect = 'error' as RequestRedirect, maxBytes = 16 * 1024 * 1024} = {}): Promise<PublicPage> {
+  const response = await request(url, {
+    headers: { Accept: accept }, signal: AbortSignal.timeout(15_000), redirect,
+  })
+  if (!response.body) return { status: response.status, body: '' }
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const item = await reader.read()
+      if (item.done) break
+      total += item.value.byteLength
+      if (total > maxBytes) throw new Error('The response is larger than ' + maxBytes + ' bytes.')
+      chunks.push(item.value)
+    }
+  } finally {
+    await reader.cancel()
+  }
+  return { status: response.status, body: Buffer.concat(chunks).toString('utf8') }
+}
+
 export async function searchFeed(source: string, board: string, query: string, limit: number, request = fetch) {
   if (!Object.hasOwn(feeds, source)) throw new Error('Choose a source from ' + sources.join(', '))
   const feed = feeds[source]
-  if (feed.boardRequired && !/^[a-z0-9][a-z0-9_-]{0,100}$/i.test(board)) {
+  if (feed.boardRequired && !BOARD_SLUG.test(board)) {
     throw new Error('Provide the company board slug with --board NAME.')
   }
   const url = feed.endpoint(board, query, limit)
   const failure = `Unable to read ${source}. Check your connection and board name, or import a CSV file.`
   let raw: unknown
   try {
-    const response = await request(url, {
-      headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15_000), redirect: 'error',
-    })
-    if (!response.ok || !response.body) throw new Error(failure)
-    const reader = response.body.getReader()
-    const chunks: Uint8Array[] = []
-    let total = 0
-    try {
-      while (true) {
-        const item = await reader.read()
-        if (item.done) break
-        total += item.value.byteLength
-        if (total > 16 * 1024 * 1024) throw new Error(failure)
-        chunks.push(item.value)
-      }
-    } finally {
-      await reader.cancel()
-    }
-    raw = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    const page = await readPublic(url, request)
+    if (page.status < 200 || page.status > 299) throw new Error(failure)
+    raw = JSON.parse(page.body)
   } catch {
     throw new Error(failure)
   }

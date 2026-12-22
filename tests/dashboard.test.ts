@@ -136,3 +136,16 @@ test('the dashboard shows the agent record read-only and never leaks its résum�
   updateState(home, state => { state.profile.resume = 'A different résumé.' })
   assert.deepEqual((await (await api()).json()).jobs[0].agent.stale, ['fit', 'letter'])
 })
+
+test('the dashboard shows verify results read-only', async t => {
+  const { api, home } = await setup(t)
+  const [job] = (await (await api('POST', sample)).json()).jobs
+  const liveness = {state: 'gone', reason: 'The Greenhouse board loaded and no longer lists this job.', checkedAt: '2026-12-22T00:00:00.000Z', system: 'greenhouse'}
+  updateState(home, state => { state.jobs[0]!.liveness = liveness as never })
+  const data = await (await api()).json()
+  assert.deepEqual(data.jobs[0].liveness, liveness)
+  // Edits keep the verify result; the dashboard cannot write it.
+  const moved = await api('PATCH', { id: job.id, version: data.jobs[0].version, status: 'archived', liveness: null })
+  assert.equal(moved.status, 200)
+  assert.deepEqual([readState(home).jobs[0]!.status, readState(home).jobs[0]!.liveness?.state], ['archived', 'gone'])
+})

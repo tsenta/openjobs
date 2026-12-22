@@ -11,7 +11,8 @@ import { asCsv, integer, readJobs, resumeProfile, writeNew, type ImportIssue } f
 import { addJobs, collapseRoles, getJob, rerank, trackJob, validateStatus, type JobInput } from './jobs.ts'
 import { prepare } from './prepare.ts'
 import { readState, updateState } from './store.ts'
-import type { Job, Profile } from './types.ts'
+import { verifyJobs } from './verify.ts'
+import { LIVENESS, type Job, type Profile } from './types.ts'
 
 function options(args: string[], strings: string[], booleans: string[], min: number, max: number) {
   const definition: Record<string, {type: 'string' | 'boolean'}> = {}
@@ -231,6 +232,34 @@ function selectJobs(home: string, flags: Record<string, string | undefined>, def
   return { workspaceTotal: all.length, total: jobs.length, jobs: jobs.slice(offset, offset + limit), profile: state.profile }
 }
 
+// Jobs not yet applied to are the ones worth checking before spending an application on them.
+const UNAPPLIED = ['saved', 'shortlisted', 'prepared']
+
+async function verify(home: string, ids: string[], status?: string) {
+  if (status) validateStatus(status)
+  const state = readState(home)
+  const jobs = ids.length ? ids.map(id => getJob(state, id, home))
+    : state.jobs.filter(job => status ? job.status === status : UNAPPLIED.includes(job.status))
+  // Network first, then one short locked write. A job removed meanwhile is skipped.
+  const results = await verifyJobs(jobs)
+  const saved = updateState(home, state => {
+    for (const job of state.jobs) {
+      const liveness = results.get(job.id)
+      if (liveness) job.liveness = liveness
+    }
+  })
+  const checked = saved.jobs.filter(job => results.has(job.id))
+  return {
+    home, checked: checked.length,
+    counts: Object.fromEntries(LIVENESS.map(value => [value, checked.filter(job => job.liveness?.state === value).length])),
+    jobs: checked.map(({id, title, company, url, status, liveness}) => ({id, title, company, url, status, liveness})),
+    next: checked.some(job => job.liveness?.state === 'gone' || job.liveness?.state === 'reposted')
+      ? 'Archive closed jobs with openjobs track ID archived. For a repost, import the new link.'
+      : checked.length ? 'Use openjobs show ID for details.' : 'No jobs to check. Pass job IDs or --status STATUS.',
+  }
+}
+
+
 export async function localCommand(command: string, argv: string[], home: string) {
   switch (command) {
     case 'demo':
@@ -311,6 +340,11 @@ export async function localCommand(command: string, argv: string[], home: string
       if (!flags.out) return format === 'json' ? jobs : output
       writeNew(resolve(flags.out), output)
       return {file: resolve(flags.out), total: jobs.length, format}
+    }
+    case 'verify': {
+      const { args, flags } = options(argv, ['status'], [], 0, 100)
+      if (args.length && flags.status) throw new Error('Pass job IDs or --status, not both.')
+      return verify(home, args, flags.status)
     }
     case 'shortlist':
       throw new Error('To shortlist a job, run openjobs track ID shortlisted.')

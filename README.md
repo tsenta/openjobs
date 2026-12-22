@@ -32,6 +32,7 @@ Tsenta does not publish a fixed list of supported systems, so check each posting
 | Tracker, export and local dashboard | Free, no account | Statuses, notes, CSV, JSON and a private board in your browser. |
 | Template drafts (`openjobs prepare`) | Free, no account | An offline starting point built from your résumé lines. |
 | Greenhouse, Lever and Ashby board search | Free, no account | One company's public board per search. |
+| Check a saved job is still open (`openjobs verify`) | Free, no account | Reads the employer's own job board. Sends only each posting's link and board name. |
 | AI help through your own agent | Free, no account | Fit evaluation, a tailored résumé, a cover letter and interview prep, written by your agent on your own model plan. OpenJobs makes no model calls. |
 | Tsenta jobs database search | Tsenta account (`openjobs login`) | Postings from many employers, classified by role, seniority, location, pay and sponsorship. Every signed-in account gets 100 free searches of up to 50 jobs each, then $5 per 1,000 jobs from credit, up to 300 jobs a search. Throwaway email addresses get no free searches. See [Jobs database](https://docs.tsenta.com/api/jobs-database/). |
 | Submitting applications | Tsenta account, then prepaid credit | 25 free standard applications for one candidate on an eligible live organization. After that, $0.06 per standard application at the standard rate, charged only when it is submitted. Your rate is on your account's Overview page. Add-ons cost extra: Tsenta tailoring the résumé or writing the cover letter. A letter you send, such as one your agent wrote, is free. Top-ups are $5 to $5,000 before tax, by card. See [Credits and billing](https://docs.tsenta.com/api/credits/). |
@@ -106,6 +107,15 @@ openjobs export --format text --limit 3
 
 The keyword match describes word overlap with your preferences and résumé. It cannot predict hiring odds. Inspect the evidence before using a draft. `prepare` produces editable template Markdown and leaves the tracker status unchanged. Use `openjobs track JOB_ID prepared` once you finish editing. For an evaluated fit, a tailored résumé, a letter and interview prep, use your agent as described below.
 
+### Check a posting is still open
+
+```sh
+openjobs verify
+openjobs verify JOB_ID --json
+```
+
+`verify` checks each saved, shortlisted or prepared job on the employer's own system and marks it live, gone, reposted (this link is closed but the board has an open posting with the same title, which can also be the same role in another city) or unknown, with the reason. It reads each Greenhouse, Lever or Ashby board once, each SmartRecruiters or Workday posting by its ID, and any other job page by its status, its schema.org `JobPosting` data or a closed notice. Workday and plain pages are not documented APIs, so treat their result as a hint. Sites behind bot protection, including some Workday tenants, refuse the check and report unknown; OpenJobs does not try to get past them. LinkedIn, Indeed and similar job boards are not checked: save the employer's own link. A failed request is reported as unknown, never as gone. Run it before you spend an application.
+
 ## AI help through your own agent
 
 OpenJobs does the bookkeeping. Your agent does the thinking, on your own model plan. Install the skill from your agent workspace with the binary on PATH.
@@ -140,6 +150,6 @@ An authorized agent can verify a mailbox, create an organization, provision a ke
 
 ## Privacy and development
 
-Local files include your résumé, tracker, notes, your agent's records and exports. Keep them in a private folder on an encrypted disk. Your assistant's data policy still applies to anything it reads. Never commit your workspace, private links or credentials. Public feed queries and cloud actions leave the machine. Only use them with permission.
+Local files include your résumé, tracker, notes, your agent's records and exports. Keep them in a private folder on an encrypted disk. Your assistant's data policy still applies to anything it reads. Never commit your workspace, private links or credentials. Public feed queries, `verify` checks and cloud actions leave the machine. Only use them with permission.
 
 Run `bun run typecheck`, `bun run test` and `bun run build` before contributing. See [Contributing](CONTRIBUTING.md) and the [MIT license](LICENSE).

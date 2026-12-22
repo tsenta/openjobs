@@ -112,6 +112,16 @@ function fit(job) {
   return badge
 }
 
+// What openjobs verify found on the employer's own job board. Unknown results are not shown.
+const opennessLabels = { live: 'Live', gone: 'Closed', reposted: 'Reposted' }
+function openness(job) {
+  const label = opennessLabels[job.liveness?.state]
+  if (!label) return null
+  const chip = el('span', 'liveness ' + job.liveness.state, label)
+  chip.title = job.liveness.reason + ' Checked ' + new Date(job.liveness.checkedAt).toLocaleDateString() + '.'
+  return chip
+}
+
 function stageLabel(status) {
   const label = el('span', 'stage')
   label.dataset.stage = status
@@ -130,6 +140,8 @@ function card(job) {
   const pay = salary(job)
   const source = 'Pay not listed'
   foot.append(el('span', pay ? 'pay' : 'unknown', pay || source))
+  const open = openness(job)
+  if (open) foot.append(open)
   const verdict = job.agent?.fit
   if (verdict) {
     const stale = job.agent.stale.includes('fit')
@@ -321,6 +333,10 @@ function showJob(job) {
   $('link').hidden = job.source === 'demo' || !url || url.protocol !== 'https:' || !!url.username || !!url.password
   $('link').removeAttribute('href')
   if (!$('link').hidden) $('link').href = url.href
+  $('liveness').hidden = !job.liveness
+  $('liveness').textContent = job.liveness
+    ? job.liveness.reason + ' Checked ' + new Date(job.liveness.checkedAt).toLocaleDateString() + ' with openjobs verify.'
+    : ''
   $('status').replaceChildren(...job.allowedStatuses.map(value => new Option(title(value), value)))
   $('status').value = job.status
   $('status').disabled = job.allowedStatuses.length === 1

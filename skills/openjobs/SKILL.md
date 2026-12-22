@@ -21,6 +21,7 @@ OpenJobs makes no model calls and holds no model keys. Its score is a keyword ma
 7. For a shortlisted job, write a tailored résumé and a cover letter with [references/tailor.md](references/tailor.md) and record them. `openjobs prepare ID --json` returns template drafts and the résumé lines that overlap the posting, which make a useful starting point. Run `openjobs track ID prepared` only after the person has read the drafts and said they approve, never in the same turn you wrote them.
 8. For a shortlisted job or an interview, prepare the person with [references/interview.md](references/interview.md) and record the prep.
 9. For a compact handoff to a messaging assistant use `openjobs export --format text --limit 3` and check the output before sharing. Export the full tracker with `openjobs export --format csv --out NEW_FILE`. Only mark applied when the person or service confirms submission. No dashboard is needed. `openjobs dashboard` shows everything you recorded.
+10. Before the person applies, and always before `openjobs cloud apply`, run `openjobs verify ID --json`. It checks the employer's own job board and answers live, gone, reposted or unknown with a reason. Do not apply to a gone posting: say so and offer `openjobs track ID archived`. For a repost, import the new link from `liveness.url` and apply there. Unknown means it could not tell, not that it is closed.
 
 Without an agent, or when the person wants no AI, the keyword match and `openjobs prepare` still work offline.
 

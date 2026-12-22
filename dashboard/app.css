@@ -299,6 +299,10 @@ textarea { resize: vertical; min-height: 76px }
 .verdict { margin-left: auto; padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; background: var(--muted); color: var(--ink); white-space: nowrap }
 .verdict.apply { background: var(--teal-tint); color: var(--teal) }
 .verdict.stale { opacity: .6 }
+.liveness { padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; white-space: nowrap; background: var(--muted); color: var(--quiet) }
+.liveness.live { background: var(--success-tint); color: var(--success) }
+.liveness.gone { background: #f8ece9; color: var(--danger) }
+.liveness.reposted { background: #f8efe2; color: #8a5413 }
 .hint { font-size: 12px; line-height: 16px; color: var(--quiet) }
 #status-hint { margin-top: -10px }
 .salary { display: grid; gap: 12px; grid-template-columns: 1fr 1fr }
