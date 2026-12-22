@@ -131,7 +131,7 @@ export async function mailbox(ctx: Context, member: string) {
     return {
       member, mailSource: 'tsenta_inbox', ready: true, address,
       next: (env === 'live' ? `openjobs cloud apply --live now gives employers ${address} as the email` : 'Add --inbox to openjobs cloud apply to use this address in the sandbox') +
-        `, and Tsenta reads the verification codes sent there. Interview invitations go there too, not to the person's own email, so check openjobs cloud messages${s}. Tsenta never sends from this address: answer employers from the person's own email. To use their Gmail instead, run openjobs cloud mailbox gmail${s}.`,
+        `, and Tsenta reads the verification codes sent there. Interview invitations go there too, not to the person's own email, so check openjobs cloud messages${s} after the first application. Tsenta never sends from this address: answer employers from the person's own email. To use their Gmail instead, run openjobs cloud mailbox gmail${s}.`,
     }
   }
   if (action === 'gmail') {

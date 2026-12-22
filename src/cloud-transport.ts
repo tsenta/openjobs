@@ -167,17 +167,21 @@ export function buyCredit(env: string) {
   return `Jobs cost $5 per 1,000 and applications $0.06 each, from the same prepaid credit. openjobs cloud checkout --dollars 5${liveFlag(env)} prints a card checkout link (any whole amount from $5 to $5,000), and nothing is charged until the person pays there. Free applications that are left still go first.`
 }
 
-// Why the free application trial refused, by Tsenta's stable reason. Two of them need no credit at all.
+// Why the free application trial refused, by Tsenta's stable reason.
 const trialReasons: Record<string, string> = {
   trial_used: 'The 25 free applications are used.',
   trial_expired: 'The free application trial has ended.',
   different_candidate: 'The free trial covers one candidate, and this application is for another one.',
-  different_member: 'The free trial covers one member. Use the same --member ID as before (openjobs when none is given).',
   candidate_used_elsewhere: 'This candidate or sign-in email already used a free trial with another organization.',
+}
+// The ones a corrected request fixes. Free applications are left, so these never mention buying credit.
+const trialFixes: Record<string, string> = {
+  different_member: 'The free trial covers one member. Use the same --member ID as before (openjobs when none is given).',
   resume_unverified: 'The free trial needs a text PDF whose first lines show the same name and phone number as the application. Correct the résumé or the profile, then apply again.',
 }
 
 function creditHint(env: Environment, code: string, reason = '') {
+  if (Object.hasOwn(trialFixes, reason)) return `${trialFixes[reason]} No credit is needed: the free applications are still there.`
   const why = code === 'out_of_credits' ? 'There is not enough credit left.' : Object.hasOwn(trialReasons, reason) ? trialReasons[reason] : 'This needs credit.'
   return `${why} ${buyCredit(env)}`
 }
@@ -258,7 +262,7 @@ export function client(env: Environment, account: Account): Request {
         ? result.missingFields.filter(field => typeof field === 'string' &&
             /^[a-zA-Z0-9_.:\[\]#-]{1,640}$/.test(field) && forDisplay(field) === field).slice(0, 200)
         : []
-      // Why a trial refused, as a fixed identifier only, so the advice can name the one case that needs no credit.
+      // Why a trial refused, as a fixed identifier only, so the advice can name the cases that need no credit.
       const reason = record(result) && typeof result.reason === 'string' && /^[a-z_]{1,40}$/.test(result.reason) ? result.reason : undefined
       const advice = retryAfterSeconds !== undefined ? `Retry after ${retryAfterSeconds}s.`
         : code === 'out_of_credits' || code === 'credit_required' ? creditHint(env, code, reason)

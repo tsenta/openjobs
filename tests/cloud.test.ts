@@ -594,8 +594,32 @@ test('an application refused for credit names the price and the command that pri
   const { call, queue } = applicant(t, apiKey)
   const apply = ['apply', jobUrl, '--zip', '94103', '--confirm']
   const refused = (code: string, reason?: string) => Response.json({ code, reason }, { status: 402 })
-  queue(refused('out_of_credits'), refused('credit_required', 'resume_unverified'), refused('credit_required', 'constructor'))
+  queue(refused('out_of_credits'), refused('credit_required', 'resume_unverified'), refused('credit_required', 'constructor'),
+    refused('credit_required', 'different_member'), refused('credit_required', 'different_candidate'))
   await assert.rejects(call(apply), /^Error: Tsenta HTTP 402 out_of_credits\. There is not enough credit left\. .*\$0\.06 each.*openjobs cloud checkout --dollars 5 prints/)
-  await assert.rejects(call(apply), /text PDF whose first lines show the same name and phone number/)
+  await assert.rejects(call(apply), /text PDF whose first lines show the same name and phone number[^$]*No credit is needed[^$]*$/)
   await assert.rejects(call(apply), /This needs credit\. Jobs cost/)
+  await assert.rejects(call(apply), /same --member ID as before[^$]*No credit is needed[^$]*$/)
+  await assert.rejects(call(apply), /this application is for another one\. Jobs cost/)
+})
+
+test('the inbox before the first free application says when it opens, and asks for credit only when it is needed', async t => {
+  const { call, requests, queue } = applicant(t)
+  const refused = () => Response.json({ code: 'credit_required' }, { status: 402 })
+  queue(refused(), { applicationTrial: { limit: 25, remaining: 25, expiresAt: null } })
+  const empty = await call(['messages', '--live'])
+  assert.deepEqual(empty.messages, [])
+  assert.match(String(empty.next), /opens with this organization's first application.*No credit is needed.*cloud apply --live/)
+  assert.deepEqual(requests.map(r => r.path.split('?')[0]), ['/partner/inbox/messages', '/partner/usage'])
+
+  // No trial, a trial that ended, or a usage check that failed: the refusal stands.
+  for (const usage of [{}, { applicationTrial: { limit: 25, remaining: 0, expiresAt: '2026-01-01T00:00:00.000Z' } }, Response.json({}, { status: 503 })]) {
+    queue(refused(), usage)
+    await assert.rejects(call(['messages', '--live']), /credit_required\. This needs credit\. Jobs cost/)
+  }
+  // Any other failure is reported as it is, with no second request.
+  const before = requests.length
+  queue(Response.json({ code: 'not_found' }, { status: 404 }))
+  await assert.rejects(call(['messages', '--live']), /HTTP 404 not_found/)
+  assert.equal(requests.length, before + 1)
 })

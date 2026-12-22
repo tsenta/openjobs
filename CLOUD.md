@@ -81,7 +81,7 @@ Before the first live application, choose how Tsenta reads the verification code
 openjobs cloud mailbox --live                                 # what is set up, and whether it is ready
 openjobs cloud mailbox inbox --live                           # a private Tsenta inbox
 openjobs cloud mailbox gmail --email me@gmail.com --live      # a link to connect your own Gmail
-openjobs cloud messages --live                                # mail in the private inbox
+openjobs cloud messages --live                                # mail in the private inbox, after the first application
 ```
 
 - **Private Tsenta inbox.** Tsenta creates an address for the member, ready at once. Only mail sent to that address arrives there and nothing is forwarded, so applications give it to employers as the email. Interview invitations go there too. Tsenta never sends from it: answer employers from your own email. In the sandbox, or to use it for one application, add `--inbox` to `cloud apply`.
