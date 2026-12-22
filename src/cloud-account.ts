@@ -161,7 +161,7 @@ export async function manage(command: string, ctx: Context) {
         purchaseId, amount: '$' + (order.amountCents / 100).toFixed(2), amountCents: order.amountCents, applications: order.applications,
         status: order.status, checkoutUrl: url.href, currency: 'USD', creditedInFull: false,
         resumeArgs: ['cloud', 'purchase', purchaseId, ...(env === 'live' ? ['--live'] : [])],
-        handoff: 'Send this private link to the buyer, who pays by card there, with any sales tax added. Nothing is charged until then. Never request card details. Payment ends the free application trial. Check cloud purchase ID for confirmation.',
+        handoff: 'Send this private link to the buyer, who pays by card there, with any sales tax added. Nothing is charged until then. Never request card details. Any free applications left stay, and go first. Check cloud purchase ID for confirmation.',
       }
     }
     case 'purchases':

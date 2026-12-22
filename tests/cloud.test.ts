@@ -594,9 +594,8 @@ test('an application refused for credit names the price and the command that pri
   const { call, queue } = applicant(t, apiKey)
   const apply = ['apply', jobUrl, '--zip', '94103', '--confirm']
   const refused = (code: string, reason?: string) => Response.json({ code, reason }, { status: 402 })
-  queue(refused('out_of_credits'), refused('credit_required', 'resume_unverified'), refused('credit_required', 'credit_added'), refused('credit_required', 'constructor'))
+  queue(refused('out_of_credits'), refused('credit_required', 'resume_unverified'), refused('credit_required', 'constructor'))
   await assert.rejects(call(apply), /^Error: Tsenta HTTP 402 out_of_credits\. There is not enough credit left\. .*\$0\.06 each.*openjobs cloud checkout --dollars 5 prints/)
   await assert.rejects(call(apply), /text PDF whose first lines show the same name and phone number/)
-  await assert.rejects(call(apply), (error: Error) => /Send the request again\.$/.test(error.message) && !/checkout/.test(error.message))
   await assert.rejects(call(apply), /This needs credit\. Jobs cost/)
 })

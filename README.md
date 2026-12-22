@@ -36,7 +36,7 @@ Tsenta does not publish a fixed list of supported systems, so check each posting
 | Tsenta jobs database search | Tsenta account (`openjobs login`) | Postings from many employers, classified by role, seniority, location, pay and sponsorship. Every signed-in account gets 100 free searches of up to 50 jobs each, then $5 per 1,000 jobs from credit, up to 300 jobs a search. Throwaway email addresses get no free searches. See [Jobs database](https://docs.tsenta.com/api/jobs-database/). |
 | Submitting applications | Tsenta account, then prepaid credit | 25 free standard applications for one candidate on an eligible live organization. After that, $0.06 per standard application at the standard rate, charged only when it is submitted. Your rate is on your account's Overview page. Add-ons cost extra: Tsenta tailoring the résumé or writing the cover letter. A letter you send, such as one your agent wrote, is free. Top-ups are $5 to $5,000 before tax, by card. See [Credits and billing](https://docs.tsenta.com/api/credits/). |
 
-The trial starts with the first accepted application, must begin within 14 days of signup and lasts 14 days. Each candidate can use it once. Your first credit purchase ends it, including unused applications. Prices and terms are Tsenta's and can change: the [pricing page](https://docs.tsenta.com/api/credits/) is current.
+The trial starts with the first accepted application, must begin within 14 days of signup and lasts 14 days. Each candidate can use it once. Buying credit keeps the free applications you have left, and they go first. Prices and terms are Tsenta's and can change: the [pricing page](https://docs.tsenta.com/api/credits/) is current.
 
 ## Try the demo
 

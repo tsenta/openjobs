@@ -120,7 +120,7 @@ Repeat the same apply command after a timeout. Its key is stable for the same en
 
 ## 5. Hand payment to the buyer
 
-Eligible new live organizations get up to 25 standard applications for one candidate. Check `applicationTrial` with `cloud usage` or `cloud account`. Start within 14 days of signup and use within 14 days of the first accepted application. A failed application releases its slot. The first payment ends the trial, including unused slots. Sandbox credit is separate.
+Eligible new live organizations get up to 25 standard applications for one candidate. Check `applicationTrial` with `cloud usage` or `cloud account`. Start within 14 days of signup and use within 14 days of the first accepted application. A failed application releases its slot. Buying credit keeps the unused slots: they go first, and credit pays for what the trial does not cover. Sandbox credit is separate.
 
 ```sh
 # Choose one. Prints a checkout link for any whole amount from $5 to $5,000.

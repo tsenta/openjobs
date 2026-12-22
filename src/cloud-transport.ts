@@ -164,7 +164,7 @@ export const liveFlag = (env: string) => env === 'live' ? ' --live' : ''
 
 // The prices and the command that prints a checkout link, for every message that says credit is needed.
 export function buyCredit(env: string) {
-  return `Jobs cost $5 per 1,000 and applications $0.06 each, from the same prepaid credit. openjobs cloud checkout --dollars 5${liveFlag(env)} prints a card checkout link (any whole amount from $5 to $5,000), and nothing is charged until the person pays there. The first purchase ends the free application trial.`
+  return `Jobs cost $5 per 1,000 and applications $0.06 each, from the same prepaid credit. openjobs cloud checkout --dollars 5${liveFlag(env)} prints a card checkout link (any whole amount from $5 to $5,000), and nothing is charged until the person pays there. Free applications that are left still go first.`
 }
 
 // Why the free application trial refused, by Tsenta's stable reason. Two of them need no credit at all.
@@ -178,7 +178,6 @@ const trialReasons: Record<string, string> = {
 }
 
 function creditHint(env: Environment, code: string, reason = '') {
-  if (reason === 'credit_added') return 'The organization has credit now, which ends the free trial. Send the request again.'
   const why = code === 'out_of_credits' ? 'There is not enough credit left.' : Object.hasOwn(trialReasons, reason) ? trialReasons[reason] : 'This needs credit.'
   return `${why} ${buyCredit(env)}`
 }
