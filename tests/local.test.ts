@@ -203,6 +203,21 @@ test('public feed connectors normalize publisher fields and make bounded request
   await assert.rejects(searchFeed('greenhouse', 'ABC', '', 1, async () => new Response('down', {status: 500})), /Unable/)
 })
 
+test('feed descriptions decode text the publisher escaped inside its HTML', async () => {
+  const url = 'https://example.invalid/job'
+  const greenhouse = '&lt;p&gt;R&amp;amp;D&amp;nbsp;team &amp;mdash; it&amp;#8217;s &amp;lt;fast&amp;gt; &amp;bogus;&lt;/p&gt;'
+  const html = '<p>R&amp;D&nbsp;team &mdash; it&#x2019;s fast &bogus;</p>'
+  const fixtures = [
+    ['greenhouse', {jobs: [{absolute_url: url, title: 'Engineer', content: greenhouse}]}, 'R&D team — it’s <fast> &bogus;'],
+    ['lever', [{hostedUrl: url, text: 'Engineer', description: html}], 'R&D team — it’s fast &bogus;'],
+    ['ashby', {jobs: [{jobUrl: url, title: 'Engineer', descriptionHtml: html}]}, 'R&D team — it’s fast &bogus;'],
+  ] as const
+  for (const [name, fixture, expected] of fixtures) {
+    const jobs = await searchFeed(name, 'ABC', 'engineer', 1, async () => Response.json(fixture))
+    assert.equal(jobs[0].description, expected, name)
+  }
+})
+
 test('board search ranks title matches before description matches, then applies the limit', async () => {
   const job = (title: string, content: string) => ({absolute_url: `https://example.invalid/${title}`, title, content})
   const request: typeof fetch = async () => Response.json({jobs: [
