@@ -4,7 +4,7 @@ import { apply, followUp, memberOf, zipCode } from './cloud-application.ts'
 import { mailbox } from './cloud-mailbox.ts'
 import { request } from './cloud-request.ts'
 import { catalogUsage } from './catalog.ts'
-import { accountFor, client, forDisplay, object, text, withAccountLock, type Environment } from './cloud-transport.ts'
+import { accountFor, client, forDisplay, liveFlag, object, record, text, withAccountLock, type Environment, type Request } from './cloud-transport.ts'
 
 const guide = {
   usage: 'openjobs cloud COMMAND [--live] [--json]',
@@ -49,6 +49,13 @@ const commands: Record<string, [number, number, string?]> = {
   request: [2, 2, 'member customer private idempotency-key auto-submit confirm'],
 }
 
+// Whether free applications are left and none has been accepted yet: the trial has no end date until the first one.
+async function trialNotStarted(api: Request) {
+  const usage = await api('/partner/usage').catch(() => ({}))
+  const trial = 'applicationTrial' in usage ? usage.applicationTrial : undefined
+  return record(trial) && trial.expiresAt === null && Number(trial.remaining) > 0
+}
+
 async function run(command: string, ctx: Context) {
   const { api, args, flags } = ctx
   switch (command) {
@@ -64,7 +71,16 @@ async function run(command: string, ctx: Context) {
     case 'messages': {
       const query = new URLSearchParams({ externalUserId: memberOf(ctx) })
       if (flags.cursor) query.set('cursor', text(flags.cursor, 'cursor'))
-      const result = await api('/partner/inbox/messages?' + query)
+      const result = await api('/partner/inbox/messages?' + query).catch(async error => {
+        // During the free trial the inbox opens with the first application, and Tsenta answers 402 until then.
+        if (error?.cloudFailure?.code !== 'credit_required' || !await trialNotStarted(api)) throw error
+      })
+      if (!result) {
+        return {
+          messages: [], nextCursor: null,
+          next: `No mail yet: the inbox opens with this organization's first application. No credit is needed. Apply with openjobs cloud apply${liveFlag(ctx.env)}, then run this again.`,
+        }
+      }
       if (!Array.isArray(result.messages)) throw new Error('Unexpected inbox response.')
       return {
         messages: result.messages.map(item => {
