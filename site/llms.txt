@@ -4,7 +4,7 @@
 
 - Free with no account: tracker, import, keyword match, drafts, the local dashboard, and Greenhouse, Lever and Ashby board search.
 - After openjobs login: the jobs database, 3 million+ active jobs and 150,000 new jobs every weekday. 100 free searches, then $5 per 1,000 jobs.
-- openjobs cloud apply: a hosted service fills in and submits the employer's application form on 75+ application systems, including Workday, Greenhouse, Lever, Ashby, iCIMS and SuccessFactors, in about 35 seconds for a typical application. It stops for the user's review by default. 25 free applications, then $0.06 each when submitted.
+- openjobs cloud apply: a hosted service fills in and submits the employer's application form on 100+ application systems, including Workday, Greenhouse, Lever, Ashby, iCIMS and SuccessFactors, in about 30 seconds for a typical application. It stops for the user's review by default. 25 free applications, then $0.06 each when submitted.
 - Never invent experience, and never submit or pay without asking the user.
 
 ## Start here
