@@ -128,7 +128,7 @@ body { margin: 0; background: #fbfbfa }
 .tsd-names li { font: 400 21px/1.2 var(--display); letter-spacing: -.03em; color: #4d5757 }
 
 /* Numbers */
-.tsd-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin-top: 88px }
+.tsd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 88px }
 .tsd-stats li { border-top: 1px solid var(--edge); padding-top: 24px }
 .tsd-stat-value { font: 400 clamp(60px, 6.1vw, 88px)/1 var(--display); letter-spacing: -.055em; color: var(--teal); font-variant-numeric: lining-nums }
 .tsd-stat-label { margin-top: 18px; font-size: 17px; line-height: 1.4; max-width: 24ch; text-wrap: balance }
@@ -279,7 +279,6 @@ body { margin: 0; background: #fbfbfa }
   .tsd-run-wrap { margin-left: 0; order: 1 }
   .tsd-systems, .tsd-faq, .tsd-pricing, .tsd-own { grid-template-columns: minmax(0, 1fr) }
   .tsd-own-copy { order: -1 }
-  .tsd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .tsd-extras, .tsd-tools { grid-template-columns: minmax(0, 1fr); gap: 32px }
   .tsd-closing { grid-template-columns: 1fr }
   .tsd-closing img { order: 2; width: 132px; margin: 0 0 -22px }
@@ -308,7 +307,7 @@ body { margin: 0; background: #fbfbfa }
   .tsd-code pre { font-size: 12.5px; padding: 16px 16px 20px }
   .tsd-names ul { gap: 6px 22px }
   .tsd-names li { font-size: 19px }
-  .tsd-stats { gap: 32px 20px; margin-top: 60px }
+  .tsd-stats { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 60px }
   .tsd-stat-value { font-size: 58px }
   .tsd-stat-label { font-size: 16px; margin-top: 12px }
   .tsd-bill { margin: 0 -10px; padding: 22px 14px 0 }

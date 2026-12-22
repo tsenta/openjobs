@@ -18,7 +18,6 @@ It works in Claude Code, Codex, Cursor and any agent that reads the web.
 
 ## The numbers
 
-- 98% success rate. The most reliable way to apply.
 - 30s median to fill and submit, across every ATS. The fastest out there.
 - 3M jobs to search and apply to. Or send any job URL you already have.
 - $0.06 per submitted application. The cheapest out there.
