@@ -1,6 +1,6 @@
 {
   "name": "@tsenta/openjobs",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Local job search, matching, and application tracking for people and AI agents.",
   "license": "MIT",
   "repository": {
