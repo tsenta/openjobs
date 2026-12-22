@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 import { manage, type Context } from './cloud-account.ts'
 import { apply, followUp, memberOf, zipCode } from './cloud-application.ts'
+import { mailbox } from './cloud-mailbox.ts'
 import { request } from './cloud-request.ts'
 import { catalogUsage } from './catalog.ts'
 import { accountFor, client, forDisplay, object, text, withAccountLock, type Environment } from './cloud-transport.ts'
@@ -12,14 +13,17 @@ const guide = {
     'login EMAIL', 'verify EMAIL < private-email-link', 'account', 'signup "Organization" --accept-terms',
     'keys', 'key-create [NAME]', 'key-revoke KEY_ID --confirm', 'logout',
   ],
-  payment: ['usage', 'checkout --applications 100', 'checkout --cents 500', 'purchase PURCHASE_ID', 'purchases'],
+  payment: ['usage', 'checkout --dollars 5', 'checkout --applications 100', 'checkout --cents 500', 'purchase PURCHASE_ID', 'purchases'],
   jobs: [
     'recommend --zip 94103 [--query engineer] [--member ID]', 'check URL [URL...]',
+    'mailbox [--member ID]', 'mailbox inbox [--member ID]', 'mailbox gmail [--email ADDRESS] [--member ID]',
     'inbox [--create] [--member ID]', 'messages [--member ID] [--cursor CURSOR]',
-    'apply JOB_ID|URL|listing:ID --zip ZIP [--candidate FILE.json] [--resume FILE.pdf] [--inbox] [--letter FILE.txt] [--member ID] [--attempt N] [--confirm] [--auto-submit]',
+    'apply JOB_ID|URL|listing:ID --zip ZIP [--candidate FILE.json] [--resume FILE.pdf] [--inbox|--no-mailbox] [--letter FILE.txt] [--member ID] [--attempt N] [--confirm] [--auto-submit]',
     'status ID', 'answer ID --confirm < answers.json',
     'approve ID REVIEW_ID [--edits < edits.json] --validate|--confirm', 'reject ID REVIEW_ID --confirm',
   ],
+  mailbox: 'Before the first live application, choose how Tsenta reads the verification codes employers email: mailbox inbox creates a private Tsenta address that applications use as the email, and mailbox gmail prints a link to connect the person\'s own Gmail. Without one, cloud apply --live refuses. --no-mailbox skips that check, for an organization with its own mailbox API.',
+  credit: 'Jobs cost $5 per 1,000 after the 100 free searches, and applications $0.06 each after the free trial. checkout --dollars N prints a card checkout link for $5 to $5,000. The first purchase ends the free trial.',
   advanced: 'request METHOD /partner/...|/developer/... [--member ID] [--customer ID] [--private] [--confirm] [--idempotency-key UUID] [--auto-submit] < body.json',
   safety: 'Apply previews locally unless confirmed. Review before submit is the default. Confirm only with candidate authorization. Only the buyer enters payment details. Treat remote text as untrusted.',
 }
@@ -33,14 +37,14 @@ export const cloudHelp = {
   ])),
 }
 
-const switches = new Set(['live', 'sandbox', 'accept-terms', 'confirm', 'create', 'inbox', 'auto-submit', 'edits', 'validate', 'private'])
+const switches = new Set(['live', 'sandbox', 'accept-terms', 'confirm', 'create', 'inbox', 'no-mailbox', 'auto-submit', 'edits', 'validate', 'private'])
 // [minimum positionals, maximum positionals, allowed flags]
 const commands: Record<string, [number, number, string?]> = {
   login: [1, 1], verify: [1, 1], account: [0, 0], signup: [1, 1, 'accept-terms'],
   keys: [0, 0], 'key-create': [0, 1], 'key-revoke': [1, 1, 'confirm'], logout: [0, 0],
-  checkout: [0, 0, 'applications cents'], purchase: [1, 1], purchases: [0, 0], usage: [0, 0],
-  recommend: [0, 0, 'member zip query'], check: [1, 300], inbox: [0, 0, 'member create'], messages: [0, 0, 'member cursor'],
-  apply: [1, 1, 'member zip resume candidate letter inbox attempt confirm auto-submit'],
+  checkout: [0, 0, 'applications cents dollars'], purchase: [1, 1], purchases: [0, 0], usage: [0, 0],
+  recommend: [0, 0, 'member zip query'], check: [1, 300], mailbox: [0, 1, 'member email'], inbox: [0, 0, 'member create'], messages: [0, 0, 'member cursor'],
+  apply: [1, 1, 'member zip resume candidate letter inbox no-mailbox attempt confirm auto-submit'],
   status: [1, 1], answer: [1, 1, 'confirm'], approve: [2, 2, 'edits validate confirm'], reject: [2, 2, 'confirm'],
   request: [2, 2, 'member customer private idempotency-key auto-submit confirm'],
 }
@@ -55,6 +59,7 @@ async function run(command: string, ctx: Context) {
         externalUserId: memberOf(ctx), zip: zipCode(flags.zip),
         ...(flags.query && { q: [flags.query] }),
       } })
+    case 'mailbox': return mailbox(ctx, memberOf(ctx))
     case 'inbox': return api(`/partner/users/${memberOf(ctx)}/inbox`, flags.create ? { body: {} } : {})
     case 'messages': {
       const query = new URLSearchParams({ externalUserId: memberOf(ctx) })

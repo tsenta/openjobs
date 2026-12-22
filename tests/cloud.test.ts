@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { test, type TestContext } from 'node:test'
+import { localView } from '../src/cli-format.ts'
+import { receives } from '../src/cloud-mailbox.ts'
 import { cloud } from '../src/cloud.ts'
 import { readState, updateState } from '../src/store.ts'
 
@@ -386,11 +388,16 @@ test('openjobs login: an agent sends the link, then verifies, accepts the terms 
   // A throwaway address gets no free searches, so its first search is refused.
   queue({ plan: 'pay_as_you_go', freeAllowance: 0, freeRemaining: 0 }, Response.json({ code: 'out_of_credits' }, { status: 402 }))
   await assert.rejects(localCommand('search', ['engineer'], home), (error: Error & {code: string}) =>
-    error.code === 'out_of_credits' && /throwaway/.test(error.message) && /cloud checkout --live/.test(error.message))
+    error.code === 'out_of_credits' && /throwaway/.test(error.message) && /cloud checkout --dollars 5 --live/.test(error.message))
   // Someone who used the 100 is told so, without the throwaway sentence.
   queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 0 }, Response.json({ code: 'out_of_credits' }, { status: 402 }))
   await assert.rejects(localCommand('search', ['engineer'], home), (error: Error) =>
-    /^Your 100 free searches are used and there is no credit left\./.test(error.message) && !/throwaway/.test(error.message))
+    /^Your 100 free searches are used and there is no credit left\. Jobs cost \$5 per 1,000 and applications \$0\.06 each.*openjobs cloud checkout --dollars 5 --live prints a card checkout link/.test(error.message) && !/throwaway/.test(error.message))
+  // The search that uses the last of it says so at once, in JSON and in the terminal.
+  queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 1 }, { jobs: [] }, { plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 0, remaining: 0 })
+  const last = await localCommand('search', ['engineer'], home) as Record<string, unknown>
+  assert.match(String(last.creditNeeded), /^No free searches or credit left.*checkout --dollars 5 --live/)
+  assert.ok(localView(last)?.includes(String(last.creditNeeded)))
 
   // Credit that runs out on page two keeps and saves the paid jobs from page one.
   queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 0 },
@@ -399,7 +406,8 @@ test('openjobs login: an agent sends the link, then verifies, accepts the terms 
     Response.json({ code: 'out_of_credits' }, { status: 402 }), { plan: 'pay_as_you_go', freeRemaining: 0, remaining: 0 })
   const partial = await localCommand('search', ['engineer', '--limit', '10'], home) as Record<string, unknown>
   assert.equal(partial.added, 2)
-  assert.match(String(partial.stoppedReason), /^Stopped after 2 jobs: credit ran out\. The jobs found are saved\./)
+  assert.match(String(partial.stoppedReason), /^Stopped after 2 jobs: credit ran out\. The jobs found are saved\. Jobs cost \$5 per 1,000 .*checkout --dollars 5 --live/)
+  assert.equal(partial.creditNeeded, undefined)
 
   process.env.TSENTA_PARTNER_KEY = apiKey
   await assert.rejects(login([], home), /TSENTA_PARTNER_KEY is set/)
@@ -427,4 +435,168 @@ test('openjobs login in a terminal asks for the email, the link and a yes to the
   assert.deepEqual(signups, [{ organizationName: email, acceptTerms: true }, { organizationName: 'Riley search', acceptTerms: true }])
   assert.ok(said.some(line => line.includes('Another organization is called')))
   await assert.rejects(login([], join(dir, '..', '..', 'agent')), /--send/)
+})
+
+const inboxAddress = 'alex.river_0123456789ab@inbox.example.invalid'
+const noInbox = { created: false, address: null, createdAt: null }
+const noGmail = { connected: false, status: 'not_connected', emailAddress: null, connectedAt: null }
+const users = '/partner/users/openjobs'
+
+function applicant(t: TestContext, key = liveKey, address = email) {
+  const context = setup(t)
+  process.env.TSENTA_PARTNER_KEY = key
+  updateState(context.home, state => {
+    Object.assign(state.profile, { name: 'Alex River', phone: candidate.phone, email: address })
+    state.jobs.push({ id: 'job1', url: jobUrl, status: 'saved' } as typeof state.jobs[number])
+  })
+  const resume = join(context.root, 'resume.pdf')
+  writeFileSync(resume, '%PDF-1.4\nexample')
+  return { ...context, args: ['apply', 'job1', '--zip', '94103', '--resume', resume, '--live', '--confirm'] }
+}
+
+test('a live application is refused before anything is sent when Tsenta cannot read the employer email', async t => {
+  const { call, requests, queue, home, args } = applicant(t)
+  queue({ mailSource: 'auto' }, noGmail, noInbox)
+  await assert.rejects(call(args), (error: Error & { code: string }) => {
+    assert.equal(error.code, 'mailbox_required')
+    for (const part of ['Nothing was sent', 'openjobs cloud mailbox inbox --live', 'openjobs cloud mailbox gmail --live', '--no-mailbox']) assert.ok(error.message.includes(part), part)
+    return true
+  })
+  assert.deepEqual(requests.map(r => [r.method, r.path]), [['GET', users + '/mail-source'], ['GET', users + '/gmail'], ['GET', users + '/inbox']])
+  assert.equal(readState(home).jobs[0].status, 'saved')
+
+  // An inbox that exists but would not get this application's mail, another Gmail, and an expired one each say so.
+  queue({ mailSource: 'auto' }, noGmail, { created: true, address: inboxAddress })
+  await assert.rejects(call(args), new RegExp(`private Tsenta inbox \\(${inboxAddress}\\).*--inbox`))
+  queue({ mailSource: 'auto' }, { connected: true, status: 'connected', emailAddress: 'other@gmail.com' }, noInbox)
+  await assert.rejects(call(args), /connected Gmail is other@gmail\.com, but the application's email is test@example\.invalid/)
+  queue({ mailSource: 'gmail' }, { connected: false, status: 'expired', emailAddress: 'other@gmail.com' })
+  await assert.rejects(call([...args, '--member', 'one']), /no longer connected.*cloud mailbox gmail --member one --live/)
+  queue({ mailSource: 'tsenta_inbox' }, noInbox)
+  await assert.rejects(call(args), /inbox does not exist yet/)
+  assert.ok(requests.every(r => r.method === 'GET'))
+
+  // --no-mailbox sends the application as it is, with no check.
+  queue({ applicationId: 'app', status: 'QUEUED' })
+  await call([...args, '--no-mailbox'])
+  assert.equal((requests.at(-1)?.body as any).candidate.email, email)
+  await assert.rejects(call(['apply', jobUrl, ...args.slice(2), '--no-mailbox', '--inbox']), /--inbox or --no-mailbox/)
+})
+
+test('a live application uses the chosen mailbox: the inbox address, the matching Gmail or the mailbox API', async t => {
+  const { call, requests, queue, args } = applicant(t, liveKey, 'alex.river+jobs@gmail.com')
+  const direct = (n: number) => ['apply', `${jobUrl}/${n}`, ...args.slice(2)]
+  const sent = () => requests.at(-1)?.body as { candidate: { email: string }, mailSource?: string }
+  queue({ mailSource: 'tsenta_inbox' }, { created: true, address: inboxAddress }, { applicationId: 'a' })
+  assert.equal((await call(direct(1))).tsentaInbox, inboxAddress)
+  assert.deepEqual([sent().candidate.email, sent().mailSource], [inboxAddress, 'tsenta_inbox'])
+  for (const mailSource of ['auto', 'gmail']) {
+    queue({ mailSource }, { connected: true, status: 'connected', emailAddress: 'alexriver@gmail.com' }, { applicationId: 'b' })
+    await call(direct(2))
+    assert.deepEqual([sent().candidate.email, sent().mailSource], ['alex.river+jobs@gmail.com', undefined])
+  }
+  queue({ mailSource: 'mailbox_api' }, { applicationId: 'c' })
+  await call(direct(3))
+  assert.equal(sent().candidate.email, 'alex.river+jobs@gmail.com')
+  assert.deepEqual([receives('a.b@googlemail.com', 'AB+x@gmail.com'), receives('a.b@example.com', 'ab@example.com'), receives(null, 'a@b.c'), receives('a@b.c', undefined)], [true, false, false, false])
+})
+
+test('a mailbox check that fails says so, and one refused for credit leaves the answer to the application', async t => {
+  const { call, requests, queue, args } = applicant(t)
+  queue(new Response('down', { status: 503 }))
+  await assert.rejects(call(args), (error: any) => error.code === 'mailbox_check_failed' && error.cloudFailure.status === 503 &&
+    /Could not check .*HTTP 503 request_failed.*nothing was sent.*--no-mailbox/.test(error.message) && !/No mailbox is set up/.test(error.message))
+  // No queued response: the connection fails.
+  await assert.rejects(call(args), /Could not check .*connection failed/)
+  assert.ok(requests.every(r => r.method === 'GET'))
+  // A used up trial refuses the check, but an application accepted earlier is still answered when it is sent again.
+  const used = () => Response.json({ code: 'credit_required', reason: 'trial_used', message: 'private' }, { status: 402 })
+  queue(used(), used())
+  await assert.rejects(call(args), (error: any) => error.cloudFailure.reason === 'trial_used' &&
+    /The 25 free applications are used\. .*\$0\.06 each.*checkout --dollars 5 --live/.test(error.message) && !/private/.test(error.message))
+  assert.equal(requests.at(-1)?.path, '/partner/applications')
+  // An unusable key is reported as itself.
+  delete process.env.TSENTA_PARTNER_KEY
+  await assert.rejects(call(args), /Missing API key/)
+})
+
+test('sandbox applications need no mailbox, and a mail source refusal says what to run', async t => {
+  const { call, requests, queue, args } = applicant(t, apiKey)
+  const sandbox = args.filter(arg => arg !== '--live')
+  queue(Response.json({ code: 'inbox_address_mismatch', message: 'private' }, { status: 422 }), { applicationId: 'app', status: 'QUEUED' })
+  await assert.rejects(call(sandbox), /Add --inbox to cloud apply, or check openjobs cloud mailbox\./)
+  await call(sandbox)
+  assert.deepEqual(requests.map(r => r.path), ['/partner/applications', '/partner/applications'])
+  queue({ applicationId: 'app', status: 'FAILED', failureReason: 'mailbox_not_configured' })
+  assert.match(String((await call(['status', 'app'])).next), /cloud mailbox inbox or openjobs cloud mailbox gmail, then apply again with --attempt 2/)
+})
+
+test('cloud mailbox shows the setup, creates the private inbox and prints a Gmail connect link', async t => {
+  const { call, requests, queue, home } = applicant(t)
+  queue({ mailSource: 'auto', updatedAt: null }, noInbox, noGmail)
+  const none = await call(['mailbox', '--live'])
+  assert.deepEqual([none.ready, none.using, none.member], [false, null, 'openjobs'])
+  assert.match(String(none.next), /cloud mailbox inbox --live.*cloud mailbox gmail --live/)
+
+  queue(Response.json({ created: true, address: inboxAddress }, { status: 201 }), { mailSource: 'tsenta_inbox' })
+  const created = await call(['mailbox', 'inbox', '--live'])
+  assert.deepEqual([created.ready, created.address], [true, inboxAddress])
+  assert.match(String(created.next), new RegExp(`cloud apply --live now gives employers ${inboxAddress}.*cloud messages --live`))
+  assert.deepEqual(requests.slice(-2).map(r => [r.method, r.path, r.body]), [
+    ['POST', users + '/inbox', { firstName: 'Alex', lastName: 'River' }], ['PUT', users + '/mail-source', { mailSource: 'tsenta_inbox' }],
+  ])
+
+  // The profile's address cannot be read through Google when another provider receives it.
+  updateState(home, state => { state.profile.email = 'alex@outlook.com' })
+  await assert.rejects(call(['mailbox', 'gmail', '--live']), /not a Gmail address.*cloud mailbox inbox --live/)
+  const connectUrl = 'https://api.example.invalid/api/v1/partner-connect/gmail/link.signature'
+  queue({ linkId: 'one', url: connectUrl, expiresAt: '2099-01-01T00:00:00Z' }, { mailSource: 'gmail' })
+  const link = await call(['mailbox', 'gmail', '--email', 'alex@gmail.com', '--member', 'one', '--live'])
+  assert.deepEqual([link.connectUrl, link.ready], [connectUrl, false])
+  assert.match(String(link.next), /within an hour.*openjobs cloud mailbox --member one --live.*openjobs profile --email alex@gmail\.com/)
+  assert.deepEqual(requests.slice(-2).map(r => [r.path, r.body]), [
+    ['/partner/users/one/gmail/connect-links', { email: 'alex@gmail.com' }], ['/partner/users/one/mail-source', { mailSource: 'gmail' }],
+  ])
+  await assert.rejects(call(['mailbox', 'outlook', '--live']), /cloud mailbox gmail/)
+  await assert.rejects(call(['mailbox', 'inbox', '--email', email]), /--email goes with/)
+})
+
+test('checkout --dollars prints a link for that amount with the session, or with the key once the session ends', async t => {
+  const { call, requests, queue, verify, creds } = setup(t)
+  await verify()
+  queue({ apiKey, keyId: 'one' })
+  await call(['key-create'])
+  const order = { purchaseId: 'order', status: 'pending', checkoutUrl: 'https://test.checkout.dodopayments.com/session/example' }
+  await assert.rejects(call(['checkout']), /exactly one of --dollars.*checkout --dollars 5\./)
+  await assert.rejects(call(['checkout', '--dollars', '4']), /\$5 to \$5,000/)
+  await assert.rejects(call(['checkout', '--dollars', '5001']), /\$5 to \$5,000/)
+  queue({ ...order, amountCents: 2000 })
+  const bought = await call(['checkout', '--dollars', '20'])
+  assert.deepEqual([bought.checkoutUrl, bought.amount], [order.checkoutUrl, '$20.00'])
+  assert.deepEqual([requests.at(-1)?.path, requests.at(-1)?.body], ['/developer/credit/purchases', { amountCents: 2000 }])
+
+  // Tsenta ended the session: the key buys the 84 applications that cover $5.
+  queue(Response.json({ code: 'unauthorized' }, { status: 401 }), { ...order, amountCents: 504, applications: 84 })
+  assert.equal((await call(['checkout', '--dollars', '5'])).amount, '$5.04')
+  assert.deepEqual([requests.at(-1)?.path, requests.at(-1)?.body], ['/partner/credit/purchases', { applications: 84 }])
+  // A session past its expiry is not tried, and the most stays within one purchase.
+  writeFileSync(creds(), JSON.stringify({ ...JSON.parse(readFileSync(creds(), 'utf8')), expiresAt: '2020-01-01T00:00:00Z' }))
+  const before = requests.length
+  queue({ ...order, amountCents: 499_998, applications: 83_333 })
+  assert.equal((await call(['checkout', '--dollars', '5000'])).amount, '$4999.98')
+  assert.equal(requests.length, before + 1)
+  // Another price per application would charge another amount, so no link is given.
+  queue({ ...order, amountCents: 840, applications: 84 })
+  await assert.rejects(call(['checkout', '--dollars', '5']), /own price per application/)
+})
+
+test('an application refused for credit names the price and the command that prints a checkout link', async t => {
+  const { call, queue } = applicant(t, apiKey)
+  const apply = ['apply', jobUrl, '--zip', '94103', '--confirm']
+  const refused = (code: string, reason?: string) => Response.json({ code, reason }, { status: 402 })
+  queue(refused('out_of_credits'), refused('credit_required', 'resume_unverified'), refused('credit_required', 'credit_added'), refused('credit_required', 'constructor'))
+  await assert.rejects(call(apply), /^Error: Tsenta HTTP 402 out_of_credits\. There is not enough credit left\. .*\$0\.06 each.*openjobs cloud checkout --dollars 5 prints/)
+  await assert.rejects(call(apply), /text PDF whose first lines show the same name and phone number/)
+  await assert.rejects(call(apply), (error: Error) => /Send the request again\.$/.test(error.message) && !/checkout/.test(error.message))
+  await assert.rejects(call(apply), /This needs credit\. Jobs cost/)
 })

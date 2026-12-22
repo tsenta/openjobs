@@ -6,7 +6,7 @@ import { agentSummary, recordAgentWork, staleParts } from './agent.ts'
 import { asText } from './handoff.ts'
 import { searchFeed } from './feeds.ts'
 import { catalogEnvironment, catalogUsage, type CatalogFilters, FREE_JOBS_PER_SEARCH, retrying, searchCatalog, type SearchStop } from './catalog.ts'
-import { accountFor, client } from './cloud-transport.ts'
+import { accountFor, buyCredit, client } from './cloud-transport.ts'
 import { asCsv, integer, readJobs, resumeProfile, writeNew, type ImportIssue } from './files.ts'
 import { addJobs, collapseRoles, getJob, rerank, trackJob, validateStatus, type JobInput } from './jobs.ts'
 import { prepare } from './prepare.ts'
@@ -202,22 +202,19 @@ function importJobs(home: string, argv: string[]) {
 }
 
 // A throwaway address gets no free searches (freeAllowance 0). Anyone else has used their free searches.
-const checkoutHint = (env: string) => 'Add credit with openjobs cloud checkout' + (env === 'live' ? ' --live' : '') + ' or at https://platform.tsenta.com/developer'
-
 function outOfCredit(usage: Record<string, unknown> | undefined, env: string) {
-  const checkout = checkoutHint(env)
   const boards = ' Company boards stay free: --source greenhouse, lever or ashby with --board NAME.'
   if (usage?.freeAllowance === 0) {
-    return 'This account gets no free searches: free searches need a work or personal email, not a throwaway one. ' + checkout + ', or sign in with another address.' + boards
+    return 'This account gets no free searches: free searches need a work or personal email, not a throwaway one. Sign in with another address, or buy credit. ' + buyCredit(env) + boards
   }
   const allowance = typeof usage?.freeAllowance === 'number' ? usage.freeAllowance + ' free searches are' : 'free searches are'
-  return `Your ${allowance} used and there is no credit left. Jobs cost $5 per 1,000. ${checkout}.` + boards
+  return `Your ${allowance} used and there is no credit left. ${buyCredit(env)}` + boards
 }
 
 function stopReason(stop: SearchStop, env: string) {
   const what = stop.detailsSkipped ? `Stopped reading descriptions after ${stop.after} jobs` : `Stopped after ${stop.after} jobs`
   if (stop.status === 429) return `${what}: Tsenta's rate limit.${stop.retryAfterSeconds ? ` Retry in ${stop.retryAfterSeconds}s.` : ' Retry shortly.'} The jobs found are saved.`
-  if (stop.code === 'out_of_credits') return `${what}: credit ran out. The jobs found are saved. ${checkoutHint(env)} for more.`
+  if (stop.code === 'out_of_credits') return `${what}: credit ran out. The jobs found are saved. ${buyCredit(env)}`
   return `${what}: Tsenta refused the rest (${stop.code}). The jobs found are saved.`
 }
 
@@ -268,7 +265,11 @@ export async function localCommand(command: string, argv: string[], home: string
         throw Object.assign(new Error(outOfCredit(before, env)), {code: 'out_of_credits', cloudFailure: error.cloudFailure})
       })
       const saved = saveSearch(home, jobs)
-      return {source, environment: env, ...saved, jobsUsage: await catalogUsage(api),
+      const usage = await catalogUsage(api)
+      // Say the price when this search used the last of it, not only when the next one is refused.
+      const empty = !jobs.stopped && usage?.plan === 'pay_as_you_go' && usage.remaining === 0
+      return {source, environment: env, ...saved, jobsUsage: usage,
+        ...(empty && {creditNeeded: 'No free searches or credit left in the Tsenta jobs database. ' + buyCredit(env)}),
         ...(free && limit > perSearch && {limited: `A free search returns up to ${perSearch} jobs.`}),
         ...(jobs.stopped && {stopped: jobs.stopped, stoppedReason: stopReason(jobs.stopped, env)})}
     }

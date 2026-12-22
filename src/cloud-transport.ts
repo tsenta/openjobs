@@ -155,13 +155,54 @@ type Options = {
 }
 export type Request = (path: string, options?: Options) => Promise<Body>
 
+// Tsenta's prices for a self-signup organization and its limits on one card purchase, as the backend sets them
+// (DEFAULT_PARTNER_PRICE_CENTS, JOBS_PRICE_CENTS_PER_1000, PARTNER_CREDIT_MIN_PURCHASE_CENTS and _MAX_).
+export const APPLICATION_PRICE_CENTS = 6
+export const PURCHASE_DOLLARS = { min: 5, max: 5000 }
+
+export const liveFlag = (env: string) => env === 'live' ? ' --live' : ''
+
+// The prices and the command that prints a checkout link, for every message that says credit is needed.
+export function buyCredit(env: string) {
+  return `Jobs cost $5 per 1,000 and applications $0.06 each, from the same prepaid credit. openjobs cloud checkout --dollars 5${liveFlag(env)} prints a card checkout link (any whole amount from $5 to $5,000), and nothing is charged until the person pays there. The first purchase ends the free application trial.`
+}
+
+// Why the free application trial refused, by Tsenta's stable reason. Two of them need no credit at all.
+const trialReasons: Record<string, string> = {
+  trial_used: 'The 25 free applications are used.',
+  trial_expired: 'The free application trial has ended.',
+  different_candidate: 'The free trial covers one candidate, and this application is for another one.',
+  different_member: 'The free trial covers one member. Use the same --member ID as before (openjobs when none is given).',
+  candidate_used_elsewhere: 'This candidate or sign-in email already used a free trial with another organization.',
+  resume_unverified: 'The free trial needs a text PDF whose first lines show the same name and phone number as the application. Correct the résumé or the profile, then apply again.',
+}
+
+function creditHint(env: Environment, code: string, reason = '') {
+  if (reason === 'credit_added') return 'The organization has credit now, which ends the free trial. Send the request again.'
+  const why = code === 'out_of_credits' ? 'There is not enough credit left.' : Object.hasOwn(trialReasons, reason) ? trialReasons[reason] : 'This needs credit.'
+  return `${why} ${buyCredit(env)}`
+}
+
+// Tsenta refuses an application whose chosen mail source cannot read the candidate email.
+function mailHint(env: Environment, code: string) {
+  const live = liveFlag(env)
+  switch (code) {
+    case 'inbox_address_mismatch': return `This member's mail source is their Tsenta inbox, so the application must use its address. Add --inbox to cloud apply, or check openjobs cloud mailbox${live}.`
+    case 'inbox_not_created': return `Create the member's Tsenta inbox with openjobs cloud mailbox inbox${live}.`
+    case 'gmail_not_connected': return `The member's Gmail is not connected. Get a link with openjobs cloud mailbox gmail${live}, or use a private Tsenta inbox with openjobs cloud mailbox inbox${live}.`
+    case 'gmail_address_mismatch': return `The application must use the connected Gmail address. openjobs cloud mailbox${live} shows it.`
+    case 'gmail_connect_unavailable': return `Connecting Gmail is unavailable right now. Use a private Tsenta inbox with openjobs cloud mailbox inbox${live}.`
+    case 'mailbox_not_configured': return `Your organization has no mailbox API. Set up a mailbox with openjobs cloud mailbox inbox${live} or openjobs cloud mailbox gmail${live}.`
+  }
+}
+
 const hints: Record<string, string> = {
-  credit_required: 'Check cloud account, trial eligibility and cloud checkout.',
   jobs_quota_exceeded: 'The jobs quota is used up for this period. Use a smaller --limit, check openjobs cloud account, or ask founders@tsenta.com for more.',
   jobs_access_denied: 'Tsenta turned jobs database access off for this organization. Ask founders@tsenta.com, or search one company with --source greenhouse, lever or ashby and --board NAME.',
-  out_of_credits: 'Out of credit: the free searches are used, or an application needs more. Use cloud checkout to get a link for the buyer.',
   invalid_email_link: 'Request a fresh link with cloud login.',
   signup_closed: 'Self-signup is unavailable. Contact founders@tsenta.com.',
+  invalid_amount: 'Buy $5 to $5,000 of credit at a time. For more, ask founders@tsenta.com for an invoice.',
+  invalid_quantity: 'One purchase must come to $5 to $5,000 at your price per application. Use cloud checkout --dollars 5 or more.',
   checkout_unavailable: 'Checkout unavailable. Retry later or request an invoice from founders@tsenta.com.',
   idempotency_conflict: 'Check the previous application before starting a new attempt.',
   // Account setup: the console's own reasons, written here so server text never reaches an agent as instructions.
@@ -205,7 +246,7 @@ export function client(env: Environment, account: Account): Request {
       body: body ? JSON.stringify(body) : undefined,
       redirect: 'error',
       signal: AbortSignal.timeout(60_000),
-    }).catch(() => { throw new Error('Tsenta request interrupted. Check status before retrying a write.') })
+    }).catch(() => { throw Object.assign(new Error('Tsenta request interrupted. Check status before retrying a write.'), { code: 'request_interrupted' }) })
     if (response.status === 204) return { ok: true }
     const result: unknown = await response.json().catch(() => null)
     if (!response.ok) {
@@ -218,10 +259,13 @@ export function client(env: Environment, account: Account): Request {
         ? result.missingFields.filter(field => typeof field === 'string' &&
             /^[a-zA-Z0-9_.:\[\]#-]{1,640}$/.test(field) && forDisplay(field) === field).slice(0, 200)
         : []
-      const advice = retryAfterSeconds !== undefined
-        ? `Retry after ${retryAfterSeconds}s.` : pathHints[path]?.[code] ?? hints[code] ?? ''
+      // Why a trial refused, as a fixed identifier only, so the advice can name the one case that needs no credit.
+      const reason = record(result) && typeof result.reason === 'string' && /^[a-z_]{1,40}$/.test(result.reason) ? result.reason : undefined
+      const advice = retryAfterSeconds !== undefined ? `Retry after ${retryAfterSeconds}s.`
+        : code === 'out_of_credits' || code === 'credit_required' ? creditHint(env, code, reason)
+        : mailHint(env, code) ?? pathHints[path]?.[code] ?? hints[code] ?? ''
       throw Object.assign(new Error(`Tsenta HTTP ${response.status} ${code}. ${advice}`.trim()), {
-        cloudFailure: { status: response.status, code, retryAfterSeconds, ...(missingFields.length && { missingFields }) },
+        cloudFailure: { status: response.status, code, retryAfterSeconds, ...(reason && { reason }), ...(missingFields.length && { missingFields }) },
       })
     }
     return object(result)

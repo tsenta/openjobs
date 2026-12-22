@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { integer, type Context } from './cloud-account.ts'
-import { identifier, parseObject, stdin, text, type Body } from './cloud-transport.ts'
+import { mailboxFor } from './cloud-mailbox.ts'
+import { identifier, liveFlag, parseObject, stdin, text, type Body } from './cloud-transport.ts'
 import { readState, updateState } from './store.ts'
 import type { Job } from './types.ts'
 
@@ -129,15 +130,17 @@ export async function apply(ctx: Context) {
   }
   const coverLetter = flags.letter ? text(file(text(flags.letter, 'letter file'), 32_768).toString('utf8'), 'letter text') : undefined
   if (coverLetter && coverLetter.length > 5_000) throw new Error('Use at most 5,000 characters in a cover letter.')
+  if (flags.inbox && flags['no-mailbox']) throw new Error('Choose --inbox or --no-mailbox.')
   const key = applicationKey(env, member, job?.url ?? target, attempt)
   const reviewBeforeSubmit = !flags['auto-submit']
   if (!flags.confirm) {
     return {
       preview: true, target: posting, externalUserId: member, reviewBeforeSubmit, attempt,
       fields: Object.keys(candidate), coverLetterIncluded: Boolean(coverLetter), useTsentaInbox: Boolean(flags.inbox),
-      notice: reviewBeforeSubmit
+      notice: (reviewBeforeSubmit
         ? 'No request sent. With permission add --confirm to start in review mode. Live runs may create employer drafts, reserve credit and share candidate information.'
-        : 'No request sent. WARNING: review is OFF. With --confirm a live application may be submitted to the employer without another approval and spend credit.',
+        : 'No request sent. WARNING: review is OFF. With --confirm a live application may be submitted to the employer without another approval and spend credit.') +
+        (env === 'live' && !flags['no-mailbox'] ? ' Before it sends, a live run checks that Tsenta can read the employer\'s email (openjobs cloud mailbox' + (member === 'openjobs' ? '' : ' --member ' + member) + ' --live).' : ''),
     }
   }
   if (job?.source === 'demo') throw new Error('Demo jobs are offline only.')
@@ -149,13 +152,13 @@ export async function apply(ctx: Context) {
       throw new Error('Only a failed application for the same member can be retried.')
     }
   }
-  if (flags.inbox) {
-    const inbox = await api(`/partner/users/${member}/inbox`)
-    candidate.email = text(inbox.address, 'inbox. Run cloud inbox --create for this member')
-  }
+  // Sandbox applications read no mail, so only --inbox needs an address there.
+  const inbox = flags.inbox || (env === 'live' && !flags['no-mailbox'])
+    ? await mailboxFor(api, member, env, String(candidate.email), Boolean(flags.inbox)) : undefined
+  if (inbox) candidate.email = inbox
   const body = {
     ...posting, candidate, externalUserId: member, reviewBeforeSubmit,
-    ...(flags.inbox && { mailSource: 'tsenta_inbox' }),
+    ...(inbox && { mailSource: 'tsenta_inbox' }),
     ...(coverLetter && { coverLetter }),
   }
   const result = await api('/partner/applications', { body, headers: { 'Idempotency-Key': key } })
@@ -167,7 +170,7 @@ export async function apply(ctx: Context) {
       return { ...result, trackerWarning: 'Application accepted but tracker write failed. Check cloud status by application ID before retrying.' }
     }
   }
-  return { ...result, attempt, reviewBeforeSubmit }
+  return { ...result, attempt, reviewBeforeSubmit, ...(inbox && { tsentaInbox: inbox }) }
 }
 
 export async function followUp(command: string, ctx: Context) {
@@ -196,5 +199,8 @@ export async function followUp(command: string, ctx: Context) {
   }
   const result = await api(path)
   if (job && result.applicationId === applicationId) updateJob(ctx, job, applicationId, result.status)
+  if (result.status === 'FAILED' && result.failureReason === 'mailbox_not_configured') {
+    return { ...result, next: `Tsenta had no mailbox to read this employer's email, so the application failed and cost nothing. Set one up with openjobs cloud mailbox inbox${liveFlag(env)} or openjobs cloud mailbox gmail${liveFlag(env)}, then apply again with --attempt ${(job?.applicationAttempt ?? 1) + 1}.` }
+  }
   return result
 }

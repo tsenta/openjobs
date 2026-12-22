@@ -5,5 +5,5 @@ Set up openjobs and help me find and apply to jobs.
 4. Sign me in: ask me once for my email and whether I accept Tsenta's terms (tsenta.com/terms, tsenta.com/developer-terms, tsenta.com/privacy). Run openjobs login EMAIL --send, ask me to paste the link from the email, and pipe it to openjobs login EMAIL --verify --accept-terms (only if I accepted). Then run openjobs search "ROLE" --limit 15.
 5. Judge my fit for the best matches, save each with openjobs record, and show me a short table.
 6. For the jobs I pick, write a tailored résumé and cover letter using only facts from my résumé.
-7. Ask me before applying. Then check the posting with openjobs cloud check and apply with openjobs cloud apply, which stops for my review.
+7. Ask me before applying. Before the first application, ask me once how to receive employers' verification emails, a private Tsenta inbox or my own Gmail, and set it up with openjobs cloud mailbox. Then check the posting with openjobs cloud check and apply with openjobs cloud apply, which stops for my review.
 Never invent experience. Never submit or pay without asking me.

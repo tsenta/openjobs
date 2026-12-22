@@ -8,7 +8,7 @@ type JobRow = Omit<Job, 'agent'> & {agent?: ReturnType<typeof agentSummary>, new
 type JobList = {
   home: string, total: number, jobs: JobRow[], next?: string, added?: number, duplicates?: number,
   skipped?: number, issues?: ImportIssue[], workspaceTotal?: number, matched?: number, merged?: number,
-  jobsUsage?: Record<string, unknown>, limited?: string, stoppedReason?: string,
+  jobsUsage?: Record<string, unknown>, creditNeeded?: string, limited?: string, stoppedReason?: string,
 }
 
 type ProfileView = {
@@ -94,7 +94,7 @@ function listView(result: JobList) {
         (job.new === undefined ? '' : (job.location ? '  ·  ' + job.location : '') + (job.new ? '  ·  new' : '  ·  already saved'))].join('  ')),
     result.limited,
     result.stoppedReason,
-    usageLine(result.jobsUsage),
+    result.creditNeeded ?? usageLine(result.jobsUsage),
     result.next || (result.total === 0 ? 'Try openjobs search or openjobs import.' : 'Use openjobs show ID for details.'),
   ].filter(Boolean).join('\n')
 }
@@ -104,7 +104,8 @@ function usageLine(usage?: Record<string, unknown>) {
   if (!usage) return ''
   const {freeRemaining, freeAllowance, remaining, plan} = usage
   if (typeof freeRemaining === 'number' && freeRemaining > 0) {
-    return `Tsenta jobs database: ${freeRemaining}${typeof freeAllowance === 'number' ? ' of ' + freeAllowance : ''} free searches left.`
+    return `Tsenta jobs database: ${freeRemaining}${typeof freeAllowance === 'number' ? ' of ' + freeAllowance : ''} free searches left.` +
+      (freeRemaining <= 10 ? ' After that, jobs cost $5 per 1,000 from credit.' : '')
   }
   if (plan === 'pay_as_you_go') return 'Tsenta jobs database: no free searches left. Jobs cost $5 per 1,000 from credit' + (typeof remaining === 'number' ? `, ${remaining} jobs available now.` : '.')
   return typeof remaining === 'number' ? `Tsenta jobs database: ${remaining} jobs left in your quota.` : ''

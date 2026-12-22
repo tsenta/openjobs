@@ -1,5 +1,5 @@
-import { identifier, object, saveAccount, stdin, text, validKey } from './cloud-transport.ts'
-import type { Account, Environment, Request } from './cloud-transport.ts'
+import { APPLICATION_PRICE_CENTS, identifier, liveFlag, object, PURCHASE_DOLLARS, saveAccount, stdin, text, validKey } from './cloud-transport.ts'
+import type { Account, Body, Environment, Request } from './cloud-transport.ts'
 
 export type Context = {
   env: Environment
@@ -62,6 +62,24 @@ export async function verifyEmail(ctx: Context, address: string, input: string) 
   return { email, expiresAt }
 }
 
+// The Developer session buys an exact amount. It lasts 7 days, and the API key, which does not expire, buys whole
+// applications only, so --dollars without a working session buys the applications that cover the amount.
+async function startPurchase({ api, account, flags }: Context, cents: number | undefined, orKey: boolean) {
+  const managed = process.env.TSENTA_PARTNER_KEY !== undefined
+  const session = !managed && account.session && !(Date.parse(account.expiresAt ?? '') <= Date.now())
+  if (cents !== undefined && (session || !orKey)) {
+    const body: Body = { amountCents: cents }
+    try {
+      return { exact: true, body, order: await api('/developer/credit/purchases', { body }) }
+    } catch (error) {
+      if (!orKey || !account.key || (error as { cloudFailure?: { status?: number } }).cloudFailure?.status !== 401) throw error
+    }
+  }
+  const most = Math.floor(PURCHASE_DOLLARS.max * 100 / APPLICATION_PRICE_CENTS)
+  const body: Body = { applications: cents === undefined ? integer(flags.applications, 'applications') : Math.min(most, Math.ceil(cents / APPLICATION_PRICE_CENTS)) }
+  return { exact: false, body, order: await api('/partner/credit/purchases', { body }) }
+}
+
 export async function manage(command: string, ctx: Context) {
   const { env, api, home, account, flags, args: [value] } = ctx
   switch (command) {
@@ -113,13 +131,18 @@ export async function manage(command: string, ctx: Context) {
       return { signedOut: true, ...(account.keyId && { activeKeyId: account.keyId, notice: 'Local copy removed. Use cloud key-revoke to revoke the key on Tsenta.' }) }
     }
     case 'checkout': {
-      const exact = flags.cents !== undefined
-      if (exact === (flags.applications !== undefined)) throw new Error('Supply exactly one of --applications or --cents.')
-      const body = exact ? { amountCents: integer(flags.cents, 'cents') } : { applications: integer(flags.applications, 'applications') }
-      if (exact && process.env.TSENTA_PARTNER_KEY !== undefined) {
-        throw new Error('Exact cents uses the Developer account. Unset TSENTA_PARTNER_KEY or use --applications.')
+      if (['applications', 'cents', 'dollars'].filter(name => flags[name] !== undefined).length !== 1) {
+        throw new Error(`Say how much credit to buy with exactly one of --dollars, --applications or --cents, for example openjobs cloud checkout --dollars 5${liveFlag(env)}. The minimum is $5.`)
       }
-      const order = await api(exact ? '/developer/credit/purchases' : '/partner/credit/purchases', { body })
+      const dollars = flags.dollars === undefined ? undefined : integer(flags.dollars, 'dollars')
+      if (dollars !== undefined && (dollars < PURCHASE_DOLLARS.min || dollars > PURCHASE_DOLLARS.max)) {
+        throw new Error('Buy $5 to $5,000 of credit at a time. For more, ask founders@tsenta.com for an invoice.')
+      }
+      const cents = dollars === undefined ? flags.cents === undefined ? undefined : integer(flags.cents, 'cents') : dollars * 100
+      if (flags.cents !== undefined && process.env.TSENTA_PARTNER_KEY !== undefined) {
+        throw new Error('Exact cents uses the Developer account. Unset TSENTA_PARTNER_KEY or use --dollars or --applications.')
+      }
+      const { exact, body, order } = await startPurchase(ctx, cents, dollars !== undefined)
       const url = URL.parse(text(order.checkoutUrl, 'hosted checkout link'))
       if (!url || url.protocol !== 'https:' || url.username || url.password || url.port ||
         !['checkout.dodopayments.com', 'test.checkout.dodopayments.com'].includes(url.hostname)) {
@@ -130,11 +153,15 @@ export async function manage(command: string, ctx: Context) {
         order.amountCents <= 0 || (exact ? order.amountCents !== body.amountCents : order.applications !== body.applications)) {
         throw new Error('Unexpected checkout details. Check cloud purchases before retrying.')
       }
+      // The key buys whole applications, so --dollars can come to a few cents more, never another amount.
+      if (dollars !== undefined && Math.abs(order.amountCents - dollars * 100) >= APPLICATION_PRICE_CENTS) {
+        throw new Error('Your organization has its own price per application, so this came to another amount. Nothing was charged. Sign in again with cloud login and cloud verify to buy an exact amount, or use --applications.')
+      }
       return {
-        purchaseId, amountCents: order.amountCents, applications: order.applications,
+        purchaseId, amount: '$' + (order.amountCents / 100).toFixed(2), amountCents: order.amountCents, applications: order.applications,
         status: order.status, checkoutUrl: url.href, currency: 'USD', creditedInFull: false,
         resumeArgs: ['cloud', 'purchase', purchaseId, ...(env === 'live' ? ['--live'] : [])],
-        handoff: 'Send this private link to the buyer for payment. Never request card details. Payment ends any trial. Check cloud purchase ID for confirmation.',
+        handoff: 'Send this private link to the buyer, who pays by card there, with any sales tax added. Nothing is charged until then. Never request card details. Payment ends the free application trial. Check cloud purchase ID for confirmation.',
       }
     }
     case 'purchases':
