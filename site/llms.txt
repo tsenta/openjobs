@@ -10,6 +10,7 @@
 ## Start here
 
 - [Setup prompt](https://openjobs.sh/agent.md): the prompt to follow to install openjobs and help a person find and apply to jobs (also at https://openjobs.sh/prompt.txt)
+- An agent that cannot run commands can use a Tsenta account instead of openjobs: [the API](https://tsenta.com/agents.md) with web requests, or [MCP](https://tsenta.com/mcp) from a chat app such as Claude or ChatGPT. 25 free applications.
 - [README](https://github.com/tsenta/openjobs#readme): commands, files and privacy
 - [SKILL.md](https://github.com/tsenta/openjobs/blob/main/skills/openjobs/SKILL.md): the agent skill, installed with openjobs skill install claude, codex, cursor or openclaw
 - [CLOUD.md](https://github.com/tsenta/openjobs/blob/main/CLOUD.md): the jobs database and cloud applying

@@ -6,293 +6,250 @@
 <title>openjobs.sh: your AI agent finds jobs and judges fit</title>
 <meta name="description" content="An open source command line tool and agent skill. Your agent searches 3 million+ jobs, judges fit against your résumé, writes the materials and can apply for you on 100+ application systems.">
 <link rel="canonical" href="https://openjobs.sh/">
-<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
-<link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/assets/api/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/hedvig-letters-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/api.css">
+<link rel="stylesheet" href="/home.css">
 <link rel="alternate" type="text/markdown" href="/agent.md" title="The setup prompt for agents">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="openjobs.sh">
 <meta property="og:url" content="https://openjobs.sh/">
 <meta property="og:title" content="openjobs.sh: your AI agent finds jobs and judges fit">
 <meta property="og:description" content="An open source command line tool and agent skill for your job search. Search, judge fit, write the materials and apply, from the agent you already use.">
-<meta property="og:image" content="https://openjobs.sh/assets/og.png">
+<meta property="og:image" content="https://openjobs.sh/assets/og-home.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="openjobs: your AI agent finds jobs and judges fit, beside a job board with match scores">
+<meta property="og:image:alt" content="Your AI agent finds jobs and judges fit.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="openjobs.sh: your AI agent finds jobs and judges fit">
 <meta name="twitter:description" content="An open source command line tool and agent skill for your job search. Search, judge fit, write the materials and apply, from the agent you already use.">
-<meta name="twitter:image" content="https://openjobs.sh/assets/og.png">
-<meta name="theme-color" content="#fafaf8">
+<meta name="twitter:image" content="https://openjobs.sh/assets/og-home.png">
+<meta name="theme-color" content="#fbfbfa">
 <script src="/app.js" defer></script>
+<script src="/home.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-
-<header class="nav">
-  <div class="wrap nav-row">
-    <a class="logo" href="/" aria-label="openjobs.sh home">
-      <img src="/assets/mark.svg" alt="" width="28" height="28">
-      <span>openjobs.sh</span>
-    </a>
-    <nav class="nav-links" aria-label="Main">
-      <a href="#how">How it works</a>
-      <a href="#apply">Applies for you</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#privacy">Privacy</a>
-      <a href="/api">API</a>
-      <a href="https://github.com/tsenta/openjobs#readme">Docs</a>
-    </nav>
-    <div class="nav-actions">
-      <a class="btn btn-secondary" href="https://github.com/tsenta/openjobs">GitHub</a>
-      <a class="btn btn-primary" href="#prompt" data-copy-prompt><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></a>
-    </div>
-    <details class="menu">
-      <summary aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></summary>
-      <nav aria-label="Menu">
-        <a href="#how">How it works</a>
-        <a href="#apply">Applies for you</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#privacy">Privacy</a>
-        <a href="/api">API</a>
-        <a href="https://github.com/tsenta/openjobs#readme">Docs</a>
-        <a href="https://github.com/tsenta/openjobs">GitHub</a>
-      </nav>
-    </details>
-  </div>
+<div class="tsd"><a class="oj-skip" href="#main">Skip to content</a>
+<header class="tsd-nav">
+<div class="tsd-wrap tsd-nav-row"><a class="tsd-nav-brand" href="/" aria-label="OpenJobs by Tsenta, home"><svg aria-hidden="true" class="tsd-lockup" fill="currentColor" viewBox="0 0 105 21.4"><path d="M27.0203 6.04161H33.5703L32.639 8.11486H27.0203V15.5664C27.0203 17.5494 28.1921 18.5109 29.9948 18.5109C31.3769 18.5109 32.5487 18.0002 33.2998 17.0385C32.9094 19.5625 30.9864 21.125 28.4323 21.125C25.4277 21.125 24.0155 19.262 24.0155 16.6179V8.11486H20.9508L27.0203 2.16555V6.04161Z"></path><path d="M82.775 6.04161H89.325L88.3937 8.11486H82.775V15.5664C82.775 17.5494 83.9468 18.5109 85.7496 18.5109C87.1317 18.5109 88.3034 18.0002 89.0546 17.0385C88.6641 19.5625 86.7411 21.125 84.187 21.125C81.1824 21.125 79.7703 19.262 79.7703 16.6179V8.11486H76.7055L82.775 2.16555V6.04161Z"></path><path d="M39.5391 5.59043C41.1314 5.59043 42.694 6.01103 43.8958 6.9124V10.1876C42.6939 8.41483 40.9512 7.30304 39.2686 7.30304C37.8264 7.30305 37.0452 8.05424 37.0452 9.13586C37.0452 10.0072 37.5259 10.6983 38.7578 11.2091L41.7023 12.5011C43.5353 13.3123 44.587 14.5443 44.587 16.6476C44.587 19.2015 42.5137 21.1243 39.3587 21.1243C37.2856 21.1243 35.6029 20.5835 34.311 19.5319L33.9504 15.7762C35.8433 18.3301 37.8865 19.3817 39.6893 19.3817C41.0113 19.3817 41.9427 18.6606 41.9428 17.4588C41.9428 16.3772 41.432 15.7461 40.3203 15.2654L37.2554 13.9434C35.3626 13.1021 34.371 11.78 34.371 9.94715C34.3711 7.42327 36.5043 5.59045 39.5391 5.59043Z"></path><path d="M53.1645 5.59043C57.6114 5.59043 60.1653 8.47493 60.1353 12.8317H48.988C48.988 16.5274 51.512 18.5104 54.9071 18.5104C57.1005 18.5104 58.9033 17.8192 59.8949 16.3771C59.6245 19.1113 57.4611 21.1243 53.6152 21.1243C49.1081 21.1243 45.9532 18.2699 45.9532 13.4326C45.9532 9.10587 48.5374 5.59043 53.1645 5.59043ZM53.0743 7.03261C50.6406 7.03261 49.1982 8.71533 49.018 11.4195H57.0406C57.0105 8.95569 55.6282 7.03261 53.0743 7.03261Z"></path><path d="M96.2263 5.59043C99.9821 5.59044 102.085 7.63366 102.085 11.4195V17.3086C102.085 18.3002 102.626 18.8708 103.528 18.8708C104.129 18.8708 104.64 18.6606 105 18.2099C104.85 20.0127 103.588 21.1243 101.935 21.1243C100.373 21.1243 99.4112 20.2831 99.1409 18.7808C98.2695 20.1029 96.5568 21.1243 94.5437 21.1243C91.7794 21.1243 89.7964 19.5319 89.7964 17.2484C89.7964 14.9049 91.6892 13.3726 94.9944 12.8017L99.0807 12.1106V11.72C99.0807 9.28618 97.6384 7.9341 95.0244 7.9341C92.831 7.93411 91.2987 8.77533 90.1868 10.548C90.5475 7.36314 92.8311 5.59043 96.2263 5.59043ZM95.7457 14.0334C93.7625 14.364 92.8912 15.3856 92.8912 16.6776C92.8912 18.1497 94.0931 18.9911 95.7757 18.9911C97.278 18.991 98.4198 18.3302 99.0807 17.3086V13.4026L95.7457 14.0334Z"></path><path d="M10.5308 8.1117H15.9407V17.1061L11.9641 21.0522H3.92713L0 17.1061V7.24249L12.8168 0L10.5308 8.1117ZM1.88775 8.88649V16.0418L4.86425 19.1973H10.8681L14.0529 16.0418V9.99945H8.03167L9.49825 4.50256L1.88775 8.88649Z"></path><path d="M70.5221 5.59043C73.7371 5.59044 75.7501 7.75381 75.7501 11.0289V18.3902C75.7501 19.2615 75.7501 19.2616 76.6816 20.6737H71.814C72.7454 19.3818 72.7456 19.3518 72.7456 18.4202V11.78C72.7455 9.37627 71.3634 8.02413 69.2301 8.02413C67.5174 8.02414 66.3456 8.77544 65.5945 10.1576V18.3602C65.5945 19.2315 65.5944 19.2316 66.526 20.6737H61.6284C62.5898 19.3818 62.5897 19.3518 62.5897 18.4202V9.25607C62.5897 8.32465 62.5898 7.66363 61.5382 6.70216L65.5945 5.83085V8.38476C66.6761 6.55194 68.4189 5.59043 70.5221 5.59043Z"></path></svg><span>OpenJobs</span></a>
+<nav aria-label="Main"><a href="#how">How it works</a><a href="#apply">Applies for you</a><a href="#pricing">Pricing</a><a href="#privacy">Privacy</a><a href="/api">API</a></nav>
+<div class="tsd-nav-actions"><a class="tsd-btn tsd-btn-white tsd-nav-docs" href="https://github.com/tsenta/openjobs">GitHub</a><a class="tsd-btn tsd-btn-navy" href="#prompt" data-copy-prompt><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label>Copy prompt</span></a></div>
+</div>
 </header>
-
 <main id="main">
-<section class="hero wrap">
-  <p class="badge"><span class="dot" aria-hidden="true"></span>Open source, MIT licensed</p>
-  <h1>Your AI agent finds jobs <br class="d-only">and judges fit.</h1>
-  <p class="lead">openjobs.sh is a command line tool and agent skill. It gives the agent you already use your résumé, a job list and a tracker on your computer, and it can send applications for you.</p>
-  <div class="hero-actions">
-    <a class="btn btn-primary btn-lg" href="#prompt" data-copy-prompt><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></a>
-    <a class="btn btn-secondary btn-lg" href="#prompt">See the prompt<svg class="icon" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-  </div>
-  <p class="terminal-option">Prefer the terminal? <code>npm i -g @tsenta/openjobs</code></p>
-  <div class="proof">
-    <dl class="stats">
-      <div><dt>3 million+</dt><dd>active jobs to search</dd></div>
-      <div><dt>150,000</dt><dd>new jobs every weekday</dd></div>
-      <div><dt>100+</dt><dd>application systems</dd></div>
-      <div><dt>about 30 s</dt><dd>for a typical application</dd></div>
-    </dl>
-    <p class="proof-line">Your agent applies on 100+ application systems, including Workday, Greenhouse, Lever, Ashby, iCIMS and SuccessFactors, in about 30 seconds.</p>
-  </div>
+<section class="tsd-hero">
+<div class="tsd-wrap tsd-hero-copy"><h1>Your AI agent finds jobs <span>and judges fit.</span></h1>
+<p class="tsd-lead">OpenJobs is a command line tool and agent skill. It gives the agent you already use your résumé, a job list and a tracker on your computer, and it can send applications for you.</p>
+<div class="tsd-actions"><a class="tsd-btn tsd-btn-navy tsd-btn-lg" href="#prompt" data-copy-prompt><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label>Copy prompt</span></a><a class="tsd-btn tsd-btn-white tsd-btn-lg" href="#prompt">See the prompt <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M12.97 3.97a.75.75 0 0 1 1.06 0l7.5 7.5a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 1 1-1.06-1.06l6.22-6.22H3a.75.75 0 0 1 0-1.5h16.19l-6.22-6.22a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"></path></svg></a></div>
+<p class="tsd-hero-note">Free and open source. Or run <code>npm i -g @tsenta/openjobs</code></p>
+</div>
+<div class="tsd-panel"><div class="tsd-demo"><figure class="tsd-code" aria-label="The OpenJobs demo in a terminal"><div class="tsd-code-bar"><fieldset class="tsd-code-tabs"><legend class="tsd-sr">Command</legend><button type="button" aria-pressed="true" data-show="list">List</button><button type="button" aria-pressed="false" data-show="search">Search</button><button type="button" aria-pressed="false" data-show="record">Record fit</button></fieldset></div>
+<pre tabindex="0" data-screen="list"><code><span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> demo
+<span class="tsd-tok-punctuation">8 total</span>
+
+<span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> list --limit 5
+<span class="tsd-tok-punctuation">5 shown · 8 matching · 8 total</span>
+
+2fc348a0b687  <span class="tsd-tok-string">100%</span>  shortlisted  Product Engineer <span class="tsd-tok-punctuation">· Daybreak</span>
+c23691cd7ff1  <span class="tsd-tok-string"> 87%</span>  prepared     Frontend Engineer <span class="tsd-tok-punctuation">· Softlight</span>
+133ed2623d6b  <span class="tsd-tok-string"> 82%</span>  saved        Full Stack Engineer <span class="tsd-tok-punctuation">· Little Atlas</span>
+f63b406940b2  <span class="tsd-tok-string"> 67%</span>  interview    Platform Engineer <span class="tsd-tok-punctuation">· Cinder Labs</span>
+44001bcd26e8  <span class="tsd-tok-string"> 64%</span>  applied      Developer Advocate <span class="tsd-tok-punctuation">· Kite Studio</span>
+
+<span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> show 2fc348a0b687
+Product Engineer <span class="tsd-tok-punctuation">· Daybreak</span>
+<span class="tsd-tok-string">100%</span> keyword match <span class="tsd-tok-punctuation">· shortlisted</span>
+Remote US <span class="tsd-tok-punctuation">· remote · $155,000 to $195,000 per year</span>
+
+Keyword evidence
+<span class="tsd-tok-punctuation">  • Target terms found: TypeScript, React, Node.js</span>
+<span class="tsd-tok-punctuation">  • Salary meets minimum</span></code></pre>
+<pre tabindex="0" data-screen="search" hidden><code><span class="tsd-tok-punctuation"># One company's board, no account</span>
+<span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> search <span class="tsd-tok-string">"engineer"</span> --source greenhouse --board stripe
+<span class="tsd-tok-punctuation">20 matched · 20 added · 0 already saved</span>
+
+<span class="tsd-tok-punctuation"># Your own list</span>
+<span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> import jobs.csv
+
+<span class="tsd-tok-punctuation"># 3 million+ jobs, after signing in once</span>
+<span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> login
+<span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> search <span class="tsd-tok-string">"data scientist"</span> --remote --can-apply</code></pre>
+<pre tabindex="0" data-screen="record" hidden><code><span class="tsd-tok-punctuation">$</span> <span class="tsd-tok-command">openjobs</span> record 2fc348a0b687 fit.json
+<span class="tsd-tok-string">Saved fit on 2fc348a0b687</span>
+<span class="tsd-tok-punctuation">3 résumé quotes and 0 numbers checked</span>
+
+<span class="tsd-tok-punctuation">$</span> cat fit.json
+<span class="tsd-tok-punctuation">{</span>
+  <span class="tsd-tok-key">"score"</span>: 88,
+  <span class="tsd-tok-key">"decision"</span>: <span class="tsd-tok-string">"apply"</span>,
+  <span class="tsd-tok-key">"strengths"</span>: [<span class="tsd-tok-punctuation">{</span>
+    <span class="tsd-tok-key">"requirement"</span>: <span class="tsd-tok-string">"Developer tools"</span>,
+    <span class="tsd-tok-key">"evidence"</span>: <span class="tsd-tok-string">"I ship developer tools, real-time APIs"</span>
+  <span class="tsd-tok-punctuation">}</span>, …]
+<span class="tsd-tok-punctuation">}</span></code></pre></figure>
+<div class="tsd-run-wrap"><img class="tsd-run-mascot" src="/assets/api/mascot-teal.webp" alt="" width="445" height="614"><div class="tsd-run oj-fit" data-fit>
+<div class="oj-job"><span class="oj-avatar" aria-hidden="true">D</span><p>Product Engineer<small>Daybreak · Remote US</small></p><span class="oj-pay">$155k to $195k</span></div>
+<p class="tsd-run-time" data-score>88</p>
+<p class="tsd-run-caption">Fit out of 100, judged by your agent</p>
+<div class="tsd-run-track" aria-hidden="true"><span></span></div>
+<ol class="tsd-run-steps"><li data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span><span>Developer tools<small>“I ship developer tools, real-time APIs”</small></span></li>
+<li data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span><span>Dashboard in TypeScript and React<small>“Built a TypeScript dashboard and reusable React components”</small></span></li>
+<li data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span><span>API and PostgreSQL data model<small>“Designed a Node.js API backed by PostgreSQL”</small></span></li>
+<li class="oj-gap" data-done="true"><span class="tsd-run-check" aria-hidden="true"></span><span>Real-time dashboard<small>A gap: your résumé doesn't say it was real-time</small></span></li>
+<li class="tsd-run-last" data-done="true"><span class="tsd-run-check" aria-hidden="true"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="11" width="11" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></span>Worth applying<code>decision: apply</code></li>
+</ol>
+</div>
+</div>
+</div>
+</div>
+<div class="tsd-wrap tsd-names"><p>It can apply for you on 100+ systems, including</p>
+<ul><li>Workday</li><li>Greenhouse</li><li>Lever</li><li>Ashby</li><li>iCIMS</li><li>SuccessFactors</li><li>Oracle</li></ul>
+</div>
 </section>
 
-<section class="demo wrap" aria-label="The offline demo">
-  <div class="demo-panel">
-    <div class="terminal" role="img" aria-label="A terminal running openjobs demo, openjobs list, a Greenhouse board search and openjobs record">
-      <div class="terminal-bar"><span></span><span></span><span></span><code class="d-only">~/job-search</code></div>
-<pre class="terminal-body"><span class="p">$</span> openjobs demo
-Created a demo profile and 8 jobs.
-
-<span class="p">$</span> openjobs list --limit <span class="d-only-i">5</span><span class="m-only-i">3</span>
-<span class="dim d-only-i">5 shown · 8 matching · 8 total
-</span>2fc348a0b687  <span class="pct">100%</span>  shortlisted  Product Engineer<span class="d-only-i"> · Daybreak</span>
-c23691cd7ff1   <span class="pct">87%</span>  prepared     Frontend Engineer<span class="d-only-i"> · Softlight</span>
-133ed2623d6b   <span class="pct">82%</span>  saved        Full Stack Engineer<span class="d-only-i"> · Little Atlas</span>
-<span class="d-only-i">f63b406940b2   <span class="pct">67%</span>  interview    Platform Engineer · Cinder Labs
-44001bcd26e8   <span class="pct">64%</span>  applied      Developer Advocate · Kite Studio
-</span><span class="d-only-i">
-<span class="p">$</span> openjobs search "engineer" --source greenhouse --board stripe
-<span class="dim">5 added · 0 already saved · 13 total</span>
-</span>
-<span class="p">$</span> openjobs record 2fc348a0b687 fit.json
-<span class="ok">Saved fit on 2fc348a0b687</span>
-<span class="dim d-only-i">2 résumé quotes and 0 numbers checked</span></pre>
-    </div>
-    <article class="fit-card" aria-label="An agent's recorded evaluation">
-      <header class="fit-head">
-        <span class="avatar" aria-hidden="true">D</span>
-        <span><strong>Product Engineer</strong><small>Daybreak · Remote US</small></span>
-      </header>
-      <p class="fit-score">Agent fit 88 · Apply</p>
-      <h3 class="fit-h">Why it fits</h3>
-      <ul>
-        <li>Developer tools: “I ship developer tools, real-time APIs”</li>
-        <li class="d-only">Dashboard in TypeScript and React: “Built a TypeScript dashboard and reusable React components”</li>
-      </ul>
-      <h3 class="fit-h">Gaps</h3>
-      <ul><li>Real-time dashboard: the dashboard on the résumé is not described as real-time.</li></ul>
-      <p class="fit-foot d-only">Recorded with openjobs record. Check every claim before sending.</p>
-    </article>
-  </div>
-  <p class="caption">The offline demo: a fictional profile and eight jobs.<span class="d-only"> Nothing leaves your computer.</span></p>
+<section aria-label="The numbers" class="tsd-wrap">
+<ul class="tsd-stats"><li><p class="tsd-stat-value">3M+</p>
+<p class="tsd-stat-label">active jobs to search</p>
+<p class="tsd-stat-claim">150,000 new ones every weekday.</p></li>
+<li><p class="tsd-stat-value">30s</p>
+<p class="tsd-stat-label">for a typical application</p>
+<p class="tsd-stat-claim">On 100+ application systems.</p></li>
+<li><p class="tsd-stat-value">$0</p>
+<p class="tsd-stat-label">to track, match and draft</p>
+<p class="tsd-stat-claim">No account needed for any of it.</p></li>
+</ul>
 </section>
 
-<section class="section wrap" aria-labelledby="what-h">
-  <div class="section-head split">
-    <div>
-      <p class="tag">What it does</p>
-      <h2 id="what-h">A job search that lives <br class="d-only">in a folder you own.</h2>
-    </div>
-    <p class="body">openjobs.sh finds postings, keeps your list and tracks every application from the terminal. Nothing needs an account until you want the jobs database.</p>
-  </div>
-  <div class="cards4">
-    <article class="card"><code class="kicker">openjobs search</code><h3>Search company boards</h3><p>Search one company’s Greenhouse, Lever or Ashby board with no account. Only the search terms and the board leave your computer.</p></article>
-    <article class="card"><code class="kicker">openjobs import</code><h3>Bring your own list</h3><p>Import jobs from a CSV, a file of links or a single URL. A URL alone is saved as a bookmark and never fetched.</p></article>
-    <article class="card"><code class="kicker">openjobs list</code><h3>Rank by keyword match</h3><p>A quick count of the words a posting shares with your profile and résumé, to choose what to read first. It is not AI and does not predict hiring.</p></article>
-    <article class="card"><code class="kicker">openjobs dashboard</code><h3>Track every application</h3><p>Statuses, notes, and CSV or JSON export, plus a private board in your browser that runs on your computer.</p></article>
-  </div>
+<section class="tsd-section" aria-labelledby="what-h">
+<div class="tsd-wrap"><div class="oj-head"><h2 id="what-h">A job search that lives in a folder you own.</h2>
+<p class="tsd-body">OpenJobs finds postings, keeps your list and tracks every application from the terminal.</p></div>
+<ul class="oj-cards"><li><div class="oj-cards-copy"><code>openjobs search</code><h3>Search company boards</h3>
+<p>Search one company's Greenhouse, Lever or Ashby board with no account. Only the search terms and the board leave your computer.</p></div>
+<div class="oj-mock" aria-hidden="true"><p class="oj-query">engineer<span>Greenhouse, one company</span></p>
+<ol class="oj-rows"><li>Product Engineer<span>Remote US</span></li><li>Platform Engineer<span>Chicago</span></li><li>Design Engineer<span>San Francisco</span></li></ol></div></li>
+<li><div class="oj-cards-copy"><code>openjobs import</code><h3>Bring your own list</h3>
+<p>Import jobs from a CSV, a file of links or a single URL. A URL alone is saved as a bookmark and never fetched.</p></div>
+<div class="oj-mock" aria-hidden="true"><ol class="oj-rows oj-files"><li><code>jobs.csv</code><em><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Imported</em></li><li><code>links.txt</code><em><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Imported</em></li><li><code>example.com/jobs/4821</code><em><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Bookmarked</em></li></ol></div></li>
+<li><div class="oj-cards-copy"><code>openjobs list</code><h3>Rank by keyword match</h3>
+<p>A quick count of the words a posting shares with your profile and résumé, to choose what to read first. It is not AI and does not predict hiring.</p></div>
+<div class="oj-mock" aria-hidden="true"><ol class="oj-rows oj-match"><li><p>Product Engineer<span>Daybreak</span></p><i class="oj-bar"><b class="oj-w100"></b></i><strong>100%</strong></li><li><p>Frontend Engineer<span>Softlight</span></p><i class="oj-bar"><b class="oj-w87"></b></i><strong>87%</strong></li><li><p>Full Stack Engineer<span>Little Atlas</span></p><i class="oj-bar"><b class="oj-w82"></b></i><strong>82%</strong></li><li><p>Platform Engineer<span>Cinder Labs</span></p><i class="oj-bar"><b class="oj-w67"></b></i><strong>67%</strong></li></ol></div></li>
+<li><div class="oj-cards-copy"><code>openjobs dashboard</code><h3>Track every application</h3>
+<p>Statuses, notes, and CSV or JSON export, plus a private board in your browser that runs on your computer.</p></div>
+<div class="oj-mock oj-board" aria-hidden="true"><div><h4>Saved</h4><p>Full Stack Engineer<span>Little Atlas</span></p><p>Design Engineer<span>Fresh Fig</span></p></div><div><h4>Applied</h4><p>Developer Advocate<span>Kite Studio</span></p></div><div><h4>Interview</h4><p>Platform Engineer<span>Cinder Labs</span></p></div></div></li></ul>
+</div>
 </section>
 
-<section class="section wrap" id="how" aria-labelledby="how-h">
-  <div class="section-head">
-    <p class="tag">Your agent, your model plan</p>
-    <h2 id="how-h">openjobs.sh keeps the records. <br class="d-only">Your agent does the thinking.</h2>
-    <p class="body narrow">Install the skill in Claude Code, Codex, Cursor or OpenClaw. Your agent reads the postings and writes on your own model plan. openjobs.sh itself makes no model calls.</p>
-  </div>
-  <div class="workflow">
-    <div class="install">
-      <div class="install-top">
-        <p class="install-label d-only">Install the skill</p>
-<pre class="code"><span class="p">$</span> openjobs skill install claude
-<span class="p">$</span> openjobs skill install codex
-<span class="p">$</span> openjobs skill install cursor
-<span class="p">$</span> openjobs skill install openclaw</pre>
-        <p class="install-hint d-only">Then start a new session and ask, for example: “Evaluate my top three jobs and record your evaluations.”</p>
-      </div>
-      <ul class="checks rules">
-        <li>Every claim must come from your résumé.</li>
-        <li>openjobs record refuses a quote that is not in your résumé.</li>
-        <li>It also refuses numbers your résumé does not state.</li>
-        <li>You read every draft before you send it.</li>
-      </ul>
-    </div>
-    <ol class="steps">
-      <li><span class="num">01</span><div><h3>Pre-filter</h3><p>Uses the keyword match to choose which postings are worth reading.</p></div></li>
-      <li><span class="num">02</span><div><h3>Judge fit</h3><p>Checks each requirement against your résumé with quotes, then gives a score from 0 to 100, apply or skip, the reasons and the gaps.</p></div></li>
-      <li><span class="num">03</span><div><h3>Tailor and write</h3><p>Tailors your résumé and writes a cover letter for a job you pick.</p></div></li>
-      <li><span class="num">04</span><div><h3>Prepare for the interview</h3><p>Likely questions, stories from your résumé, honest answers for the gaps, and a mock interview.</p></div></li>
-    </ol>
-  </div>
+<section class="tsd-section" id="how" aria-labelledby="how-h">
+<div class="tsd-wrap tsd-systems"><div class="tsd-systems-copy"><h2 id="how-h">OpenJobs keeps the records. Your agent does the thinking.</h2>
+<p class="tsd-body">Your agent reads the postings and writes on your own model plan. OpenJobs makes no model calls itself.</p>
+<div class="tsd-tool-lines oj-lines"><p>Install the skill, then start a new session.</p><div class="tsd-tool-line"><code>openjobs skill install claude</code><button type="button" class="tsd-copy" aria-label="Copy openjobs skill install claude" data-copy="openjobs skill install claude"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button></div><div class="tsd-tool-line"><code>openjobs skill install codex</code><button type="button" class="tsd-copy" aria-label="Copy openjobs skill install codex" data-copy="openjobs skill install codex"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button></div><div class="tsd-tool-line"><code>openjobs skill install cursor</code><button type="button" class="tsd-copy" aria-label="Copy openjobs skill install cursor" data-copy="openjobs skill install cursor"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button></div><div class="tsd-tool-line"><code>openjobs skill install openclaw</code><button type="button" class="tsd-copy" aria-label="Copy openjobs skill install openclaw" data-copy="openjobs skill install openclaw"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="15" width="15" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg></button></div></div></div>
+<ol class="oj-steps"><li><h3>Pre-filter</h3><p>Uses the keyword match to choose which postings are worth reading.</p></li>
+<li><h3>Judge fit</h3><p>Checks each requirement against your résumé with quotes, then gives a score from 0 to 100, apply or skip, the reasons and the gaps.</p></li>
+<li><h3>Tailor and write</h3><p>Tailors your résumé and writes a cover letter for a job you pick.</p></li>
+<li><h3>Prepare for the interview</h3><p>Likely questions, stories from your résumé, honest answers for the gaps, and a mock interview.</p></li></ol>
+</div>
 </section>
 
-<section class="section wrap" id="apply" aria-labelledby="apply-h">
-  <div class="section-head split">
-    <div>
-      <p class="tag">Applies for you</p>
-      <h2 id="apply-h">Your agent can send <br class="d-only">the application too.</h2>
-    </div>
-    <p class="body">With openjobs cloud apply, your agent hands a job to a hosted service that fills in the employer’s application form and submits it. No browser runs on your computer.</p>
-  </div>
-  <div class="apply-panel">
-    <ul class="checks handles">
-      <li><strong>It checks before it sends.</strong> A job board’s own page, an unsupported system or a staffing agency is refused before anything is created or charged.</li>
-      <li><strong>It handles employer accounts.</strong> On Workday, iCIMS, SuccessFactors and UKG Pro it creates the account with your email and confirms it.</li>
-      <li><strong>It reads verification codes</strong> from a mail source you choose: an inbox made for you, your Gmail, or your own mailbox API.</li>
-      <li><strong>You review before it submits.</strong> By default it stops at the filled form. Nothing reaches the employer until you approve.</li>
-      <li><strong>It asks instead of guessing.</strong> Questions it cannot answer from your details come back to you.</li>
-    </ul>
-    <div class="statuses">
-      <p class="statuses-kicker d-only">Product Engineer · Daybreak</p>
-      <h3 class="d-only">One application, start to finish</h3>
-      <ol>
-        <li><div><code>openjobs cloud check URL</code><p>Can apply here, and can stop for review</p></div><span class="pill ok">Supported</span></li>
-        <li><div><code>openjobs cloud apply JOB_ID --confirm</code><p>Accepted for processing</p></div><span class="pill blue">Queued</span></li>
-        <li><div><code>openjobs cloud status APPLICATION_ID</code><p>The form is filled. Approve it, edit it or reject it.</p></div><span class="pill amber">Needs review</span></li>
-        <li><div><code>openjobs cloud approve APPLICATION_ID REVIEW_ID --confirm</code><p>Sent to the employer and marked applied in your tracker</p></div><span class="pill ok">Submitted</span></li>
-      </ol>
-    </div>
-  </div>
+<section class="tsd-section" aria-labelledby="claims-h">
+<div class="tsd-wrap tsd-own"><div class="tsd-bill"><dl class="oj-claims"><div><dt>“I ship developer tools”</dt><dd>In your résumé</dd></div>
+<div><dt>“I led a team of twelve”</dt><dd data-no>Refused</dd></div>
+<div><dt>Cut response time by 35%</dt><dd>In your résumé</dd></div>
+<div><dt>Cut response time by 60%</dt><dd data-no>Refused</dd></div>
+<div class="tsd-bill-total"><dt>openjobs record<span>Checks quotes and numbers before it saves a draft.</span></dt></div>
+</dl></div>
+<div class="tsd-own-copy"><h2 id="claims-h">It can't quote what you never wrote.</h2>
+<p class="tsd-body">Every claim must come from your résumé. OpenJobs refuses a quote that isn't in it, and a number it doesn't state. You read every draft before you send it.</p></div>
+</div>
 </section>
 
-<section class="section wrap" id="pricing" aria-labelledby="pricing-h">
-  <div class="pricing">
-    <div class="pricing-copy">
-      <p class="tag">Jobs database</p>
-      <h2 id="pricing-h">Search beyond <br class="d-only">one company.</h2>
-      <p class="body">Sign in once with openjobs login to search the jobs database: active postings from many employers, sorted by role, seniority, location, pay and visa sponsorship.</p>
-<pre class="code"><span class="p">$</span> openjobs login
-<span class="p">$</span> openjobs search "data scientist"<span class="d-only-i"> --limit 10</span>
-<span class="d-only-i"><span class="p">$</span> openjobs search "designer" --can-apply</span></pre>
-    </div>
-    <div class="price-card">
-      <h3>What it costs</h3>
-      <dl>
-        <div><dt>Tracker, import, keyword match, drafts and dashboard</dt><dd class="free">Free, no account</dd></div>
-        <div><dt>Greenhouse, Lever and Ashby board search</dt><dd class="free">Free, no account</dd></div>
-        <div><dt>Fit, tailored résumé, cover letter and interview prep</dt><dd class="free">On your agent’s own plan</dd></div>
-        <div><dt>Jobs database search, after openjobs login</dt><dd>100 free searches, <br class="d-only">then $5 per 1,000 jobs</dd></div>
-        <div><dt>Applying with openjobs cloud apply</dt><dd>25 free applications, <br class="d-only">then $0.06 each when submitted</dd></div>
-      </dl>
-      <p class="note">A free search returns up to 50 jobs, and throwaway email addresses get none. The 25 free applications are for one candidate on a new account. After that, everything comes from prepaid credit. <a href="https://docs.tsenta.com/api/credits/">Current prices</a>.</p>
-    </div>
-  </div>
+<section class="tsd-section" id="apply" aria-labelledby="apply-h">
+<div class="tsd-wrap tsd-handles"><div class="tsd-handles-copy"><h2 id="apply-h">Your agent can send the application too.</h2>
+<p class="tsd-body">With <code>openjobs cloud apply</code>, your agent hands a job to a hosted service that fills in the employer's form and submits it. No browser runs on your computer.</p></div>
+<ul class="tsd-panels"><li><div class="tsd-panels-copy"><h3>It checks before it sends.</h3>
+<p>A job board's own page, an unsupported system or a staffing agency is refused before anything is created or charged.</p></div>
+<div class="tsd-panels-card"><p class="tsd-card-kicker">openjobs cloud check URL</p><p class="tsd-card-title">Product Engineer, Daybreak</p><dl class="tsd-fields"><div><dt>Can apply here</dt><dd>Yes</dd></div><div><dt>Can stop for review</dt><dd>Yes</dd></div></dl></div></li>
+<li><div class="tsd-panels-copy"><h3>It handles employer accounts.</h3>
+<p>On Workday, iCIMS, SuccessFactors and UKG Pro it creates the account with your email and confirms it. It reads the code from an inbox made for you, your Gmail or your own mailbox API.</p></div>
+<div class="tsd-panels-card"><p class="tsd-card-kicker">Your inbox</p><p class="tsd-mail-from">Daybreak Careers</p><p class="tsd-mail-subject">Your verification code</p><p class="tsd-mail-code">481 203</p><p class="tsd-done"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Read and entered for you</p></div></li>
+<li><div class="tsd-panels-copy"><h3>It asks instead of guessing.</h3>
+<p>Questions it cannot answer from your details come back to you.</p></div>
+<div class="tsd-panels-card"><p class="tsd-card-kicker">A question for you</p><p class="tsd-card-title">When could you start?</p><ul class="tsd-choices"><li>Right away</li><li data-picked="true">In two weeks <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="14" width="14" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg></li><li>In a month</li></ul></div></li>
+<li><div class="tsd-panels-copy"><h3>You review before it submits.</h3>
+<p>By default it stops at the filled form. Nothing reaches the employer until you approve.</p></div>
+<div class="tsd-panels-card"><p class="tsd-card-kicker">Needs review</p><dl class="tsd-fields"><div><dt>Résumé</dt><dd>riley-chen.pdf</dd></div><div><dt>Years with TypeScript</dt><dd>4</dd></div><div><dt>Authorized to work in the US</dt><dd>Yes</dd></div></dl><p class="tsd-verdict"><span>Approve</span><span>Edit</span><span>Reject</span></p></div></li>
+<li><div class="tsd-panels-copy"><h3>It keeps your tracker right.</h3>
+<p>When the application is sent, the job is marked applied in your own list.</p></div>
+<div class="tsd-panels-card"><p class="tsd-card-kicker">Product Engineer, Daybreak</p><ol class="tsd-events oj-events"><li><code>openjobs cloud apply</code><span><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Queued</span></li><li><code>openjobs cloud status</code><span><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Reviewed</span></li><li><code>openjobs cloud approve</code><span><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 24 24" aria-hidden="true" height="13" width="13" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M19.916 4.626a.75.75 0 0 1 .208 1.04l-9 13.5a.75.75 0 0 1-1.154.114l-6-6a.75.75 0 0 1 1.06-1.06l5.353 5.353 8.493-12.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path></svg> Submitted</span></li></ol></div></li></ul>
+</div>
 </section>
 
-<section class="section wrap prompt-section" id="prompt" aria-labelledby="prompt-h">
-  <p class="tag">The prompt</p>
-  <h2 id="prompt-h">What the prompt asks <br class="d-only">your agent to do.</h2>
-  <p class="body">Copy prompt puts exactly this on your clipboard. Read it first.</p>
-  <div class="prompt-card">
-    <div class="prompt-head">
-      <div>
-        <p class="prompt-title"><span class="d-only">Paste this into your agent</span><span class="m-only">Paste into your agent</span></p>
-        <p class="prompt-sub"><span class="d-only">Claude Code, Codex, Cursor, OpenClaw, or another agent that can run commands</span><span class="m-only">Any agent that can run commands</span></p>
-      </div>
-      <button class="btn btn-primary" type="button" data-copy-prompt hidden><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></button>
-    </div>
-<pre class="prompt-text" id="prompt-text" tabindex="0">Set up openjobs and help me find and apply to jobs.
+<section id="prompt" aria-labelledby="prompt-h" class="tsd-dark">
+<svg aria-hidden="true" class="tsd-arcs" fill="none" preserveAspectRatio="xMidYMid slice" stroke="currentColor" viewBox="0 0 1440 900"><ellipse cx="720" cy="620" rx="1240" ry="540"></ellipse><ellipse cx="720" cy="620" rx="900" ry="390"></ellipse><ellipse cx="720" cy="620" rx="590" ry="260"></ellipse><path d="M720 0v900M330 0Q520 470 610 900M1110 0Q920 470 830 900M-40 90Q340 560 470 900M1480 90Q1100 560 970 900"></path></svg><div class="tsd-wrap tsd-agents"><h2 id="prompt-h">One prompt sets it all up.</h2>
+<p class="tsd-body">Copy prompt puts exactly this on your clipboard. Read it first.</p>
+<div class="tsd-prompt-wrap oj-prompt"><img class="tsd-prompt-mascot" src="/assets/api/mascot-teal.webp" alt="" loading="lazy" width="445" height="614"><div class="tsd-prompt"><p class="tsd-card-kicker">Paste this into your agent</p>
+<pre class="tsd-prompt-text" id="prompt-text" tabindex="0">Set up openjobs and help me find and apply to jobs.
+First pick the way that fits what you can do:
+- You can run commands on my computer: follow the steps below.
+- You can only send web requests: use Tsenta's API, https://tsenta.com/agents.md. Nothing to install. I sign in with a 6-digit code from my email.
+- You are a chat app, like Claude or ChatGPT: have me connect Tsenta once, https://tsenta.com/mcp. Then you can find jobs and apply from our chat.
+The API and the chat app use a Tsenta account, so openjobs is not needed for them. The last line below always applies.
+
+Steps with openjobs:
 1. Install it: npm install -g @tsenta/openjobs (Node 22.18 or newer). Check it with openjobs help --json.
 2. Run openjobs skill install claude, codex, cursor or openclaw, whichever you are. Read the SKILL.md it installs and follow it.
 3. Keep my files in a private folder outside any Git repository. Ask me for my résumé and the roles I want, run openjobs init --resume FILE --keywords "...", and show me openjobs profile.
-4. Sign me in: ask me once for my email and whether I accept Tsenta's terms (tsenta.com/terms, tsenta.com/developer-terms, tsenta.com/privacy). Run openjobs login EMAIL --send, ask me to paste the link from the email, and pipe it to openjobs login EMAIL --verify --accept-terms (only if I accepted). Then run openjobs search "ROLE" --limit 15.
+4. Sign me in: ask me once for my email and whether I accept Tsenta's terms (tsenta.com/terms, tsenta.com/developer-terms, tsenta.com/privacy). Run openjobs login EMAIL --send, ask me to paste the full link written in the email (not the one behind its button), and pipe it to openjobs login EMAIL --verify --accept-terms (only if I accepted). Then run openjobs search "ROLE" --limit 15.
 5. Judge my fit for the best matches, save each with openjobs record, and show me a short table.
 6. For the jobs I pick, write a tailored résumé and cover letter using only facts from my résumé.
 7. Ask me before applying. Before the first application, ask me once how to receive employers' verification emails, a private Tsenta inbox or my own Gmail, and set it up with openjobs cloud mailbox. Then check the posting with openjobs cloud check and apply with openjobs cloud apply, which stops for my review.
 Never invent experience. Never submit or pay without asking me.</pre>
-  </div>
-  <p class="prompt-links">Agents can fetch it as <a href="/agent.md">openjobs.sh/agent.md</a> or <a href="/prompt.txt">prompt.txt</a>.</p>
+<div class="tsd-prompt-foot"><span>It works in Claude Code, Codex, Cursor and OpenClaw. Chat apps like Claude and ChatGPT get their own way in.</span><a class="tsd-btn tsd-btn-teal" href="#prompt" data-copy-prompt><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label>Copy prompt</span></a></div></div></div>
+<p class="oj-fetch">Agents can fetch it as <a href="/agent.md">openjobs.sh/agent.md</a> or <a href="/prompt.txt">prompt.txt</a>.</p>
+</div>
 </section>
 
-<section class="dark" id="privacy" aria-labelledby="privacy-h">
-  <div class="wrap dark-inner">
-    <p class="tag tag-dark">Open source and private</p>
-    <h2 id="privacy-h">Your job search stays <br class="d-only">on your computer.</h2>
-    <p class="body">openjobs.sh is MIT licensed and keeps its files in a folder you choose. You decide what leaves it.</p>
-    <div class="cards3">
-      <article class="card white"><div class="card-top"><span class="pill-outline">MIT license</span><a class="meta d-only" href="https://github.com/tsenta/openjobs">github.com/tsenta/openjobs</a></div><h3>Read every line</h3><p>The CLI, the agent skill and the dashboard are open source. Fork it, change it, or send a pull request.</p></article>
-      <article class="card white"><div class="card-top"><span class="pill-outline">Local files</span><span class="meta d-only">a folder you choose</span></div><h3>Your data stays in your folder</h3><p>Your résumé, tracker, notes, exports and your agent’s records are files on your computer. Keep them on an encrypted disk.</p></article>
-      <article class="card white"><div class="card-top"><span class="pill-outline">Search</span><span class="meta d-only">terms and board only</span></div><h3>Only the search leaves</h3><p>A search sends the search terms and the board, never your résumé or profile. openjobs.sh makes no model calls.</p></article>
-    </div>
-    <p class="dark-note">Your agent’s own data policy still applies to anything it reads.</p>
-  </div>
+<section class="tsd-section" id="pricing" aria-labelledby="pricing-h">
+<div class="tsd-wrap"><div class="tsd-pricing"><div class="tsd-pricing-copy"><h2 id="pricing-h">Free on your computer. Six cents to apply.</h2>
+<p class="tsd-body">Sign in once with <code>openjobs login</code> to search the jobs database by role, seniority, location, pay and visa sponsorship, and to send applications.</p>
+<p class="tsd-pricing-note">A free search returns up to 50 jobs, and throwaway email addresses get none. The 25 free applications are for one candidate on a new account. After that, everything comes from prepaid credit. <a href="https://docs.tsenta.com/api/credits/">Current prices</a></p></div>
+<div class="tsd-price"><p class="tsd-price-main"><span>$0.06</span> per submitted application</p>
+<p class="tsd-price-body">Your first 25 are free.</p>
+<dl><div><dt>$5</dt><dd>per 1,000 jobs from the jobs database, after 100 free searches</dd></div>
+<div><dt>Free</dt><dd>Greenhouse, Lever and Ashby board search, with no account</dd></div>
+<div><dt>Free</dt><dd>tracker, import, keyword match, drafts and dashboard, with no account</dd></div>
+<div><dt>Your plan</dt><dd>fit, tailored résumé, cover letter and interview prep run on your agent's own plan</dd></div></dl>
+<a class="tsd-btn tsd-btn-navy tsd-btn-lg" href="#prompt" data-copy-prompt><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label>Copy prompt</span></a></div>
+</div></div>
+</section>
+
+<section class="tsd-section" id="privacy" aria-labelledby="privacy-h">
+<div class="tsd-wrap tsd-own oj-private"><div class="tsd-own-copy"><h2 id="privacy-h">Your job search stays on your computer.</h2>
+<p class="tsd-body">Your résumé, tracker, notes and exports are files in a folder you choose. Keep them on an encrypted disk. Your agent's own data policy still applies to anything it reads.</p></div>
+<div class="tsd-bill oj-blue"><dl><div><dt>Résumé and profile</dt><dd>Stays with you</dd></div>
+<div><dt>Tracker and notes</dt><dd>Stays with you</dd></div>
+<div><dt>Your agent's records</dt><dd>Stays with you</dd></div>
+<div><dt>A search</dt><dd data-out>Sends the terms and board</dd></div>
+<div><dt>An application you approve</dt><dd data-out>Sends your details</dd></div>
+<div class="tsd-bill-total"><dt>MIT licensed<span>Read every line on <a href="https://github.com/tsenta/openjobs">GitHub</a>. Fork it, change it, or send a pull request.</span></dt></div></dl></div>
+</div>
 </section>
 </main>
 
-<footer class="footer">
-  <div class="wrap">
-    <div class="cta">
-      <div class="cta-copy">
-        <h2>Start with one prompt.</h2>
-        <p>Paste it into your agent. It installs openjobs, reads your résumé, and asks you before it applies anywhere.</p>
-      </div>
-      <div class="cta-actions">
-        <a class="btn btn-primary" href="#prompt" data-copy-prompt><svg class="icon" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.5" stroke="currentColor" stroke-width="1.4"/></svg><span data-label>Copy prompt</span></a>
-        <p>Or try the offline demo: <code>npx @tsenta/openjobs demo</code></p>
-      </div>
-    </div>
-    <div class="footer-links">
-      <div class="footer-brand">
-        <a class="logo logo-light" href="/" aria-label="openjobs.sh home"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>openjobs.sh</span></a>
-        <p>Job search for you and your agent.</p>
-      </div>
-      <nav aria-label="Product"><h2>Product</h2><a href="#how">How it works</a><a href="#apply">Applies for you</a><a href="#pricing">Pricing</a><a href="#privacy">Privacy</a></nav>
-      <nav aria-label="Open source"><h2>Open source</h2><a href="https://github.com/tsenta/openjobs">GitHub</a><a href="https://github.com/tsenta/openjobs/blob/main/LICENSE">MIT license</a><a href="https://github.com/tsenta/openjobs/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/tsenta/openjobs/blob/main/COMPATIBILITY.md">Compatibility</a><a href="https://www.npmjs.com/package/@tsenta/openjobs">npm package</a></nav>
-      <nav aria-label="Docs"><h2>Docs</h2><a href="/api">API for developers</a><a href="https://github.com/tsenta/openjobs#readme">README</a><a href="https://github.com/tsenta/openjobs/blob/main/CLOUD.md">Cloud guide</a><a href="https://docs.tsenta.com/api/jobs-database/">Jobs database</a><a href="https://docs.tsenta.com/api/introduction">API reference</a></nav>
-    </div>
-    <div class="legal">
-      <p>MIT licensed. Hosted applying and the jobs database are run by Tsenta. <a href="https://tsenta.com/terms">Terms</a>. <a href="https://tsenta.com/privacy">Privacy</a>.</p>
-      <code>openjobs.sh</code>
-    </div>
-  </div>
-  <div class="wordmark" aria-hidden="true"><span>openjobs.sh</span></div>
+<footer class="tsd-footer">
+<div class="tsd-wrap"><div class="tsd-closing"><img src="/assets/api/mascot.webp" alt="" loading="lazy" width="547" height="771"><div><h2>Start with one prompt.</h2>
+<p>Paste it into your agent. It installs OpenJobs, reads your résumé, and asks you before it applies anywhere.</p>
+<div class="tsd-actions"><a class="tsd-btn tsd-btn-white tsd-btn-lg" href="#prompt" data-copy-prompt><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184"></path></svg><svg hidden="" data-check="" stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"></path></svg><span data-label>Copy prompt</span></a><a class="tsd-btn tsd-btn-line tsd-btn-lg" href="https://github.com/tsenta/openjobs">GitHub</a></div>
+<p class="oj-demo">Or try the offline demo: <code>npx @tsenta/openjobs demo</code></p></div></div>
+</div>
+<div class="tsd-wrap tsd-foot"><div><svg aria-hidden="true" class="tsd-lockup tsd-lockup-foot" fill="currentColor" viewBox="0 0 105 21.4"><path d="M27.0203 6.04161H33.5703L32.639 8.11486H27.0203V15.5664C27.0203 17.5494 28.1921 18.5109 29.9948 18.5109C31.3769 18.5109 32.5487 18.0002 33.2998 17.0385C32.9094 19.5625 30.9864 21.125 28.4323 21.125C25.4277 21.125 24.0155 19.262 24.0155 16.6179V8.11486H20.9508L27.0203 2.16555V6.04161Z"></path><path d="M82.775 6.04161H89.325L88.3937 8.11486H82.775V15.5664C82.775 17.5494 83.9468 18.5109 85.7496 18.5109C87.1317 18.5109 88.3034 18.0002 89.0546 17.0385C88.6641 19.5625 86.7411 21.125 84.187 21.125C81.1824 21.125 79.7703 19.262 79.7703 16.6179V8.11486H76.7055L82.775 2.16555V6.04161Z"></path><path d="M39.5391 5.59043C41.1314 5.59043 42.694 6.01103 43.8958 6.9124V10.1876C42.6939 8.41483 40.9512 7.30304 39.2686 7.30304C37.8264 7.30305 37.0452 8.05424 37.0452 9.13586C37.0452 10.0072 37.5259 10.6983 38.7578 11.2091L41.7023 12.5011C43.5353 13.3123 44.587 14.5443 44.587 16.6476C44.587 19.2015 42.5137 21.1243 39.3587 21.1243C37.2856 21.1243 35.6029 20.5835 34.311 19.5319L33.9504 15.7762C35.8433 18.3301 37.8865 19.3817 39.6893 19.3817C41.0113 19.3817 41.9427 18.6606 41.9428 17.4588C41.9428 16.3772 41.432 15.7461 40.3203 15.2654L37.2554 13.9434C35.3626 13.1021 34.371 11.78 34.371 9.94715C34.3711 7.42327 36.5043 5.59045 39.5391 5.59043Z"></path><path d="M53.1645 5.59043C57.6114 5.59043 60.1653 8.47493 60.1353 12.8317H48.988C48.988 16.5274 51.512 18.5104 54.9071 18.5104C57.1005 18.5104 58.9033 17.8192 59.8949 16.3771C59.6245 19.1113 57.4611 21.1243 53.6152 21.1243C49.1081 21.1243 45.9532 18.2699 45.9532 13.4326C45.9532 9.10587 48.5374 5.59043 53.1645 5.59043ZM53.0743 7.03261C50.6406 7.03261 49.1982 8.71533 49.018 11.4195H57.0406C57.0105 8.95569 55.6282 7.03261 53.0743 7.03261Z"></path><path d="M96.2263 5.59043C99.9821 5.59044 102.085 7.63366 102.085 11.4195V17.3086C102.085 18.3002 102.626 18.8708 103.528 18.8708C104.129 18.8708 104.64 18.6606 105 18.2099C104.85 20.0127 103.588 21.1243 101.935 21.1243C100.373 21.1243 99.4112 20.2831 99.1409 18.7808C98.2695 20.1029 96.5568 21.1243 94.5437 21.1243C91.7794 21.1243 89.7964 19.5319 89.7964 17.2484C89.7964 14.9049 91.6892 13.3726 94.9944 12.8017L99.0807 12.1106V11.72C99.0807 9.28618 97.6384 7.9341 95.0244 7.9341C92.831 7.93411 91.2987 8.77533 90.1868 10.548C90.5475 7.36314 92.8311 5.59043 96.2263 5.59043ZM95.7457 14.0334C93.7625 14.364 92.8912 15.3856 92.8912 16.6776C92.8912 18.1497 94.0931 18.9911 95.7757 18.9911C97.278 18.991 98.4198 18.3302 99.0807 17.3086V13.4026L95.7457 14.0334Z"></path><path d="M10.5308 8.1117H15.9407V17.1061L11.9641 21.0522H3.92713L0 17.1061V7.24249L12.8168 0L10.5308 8.1117ZM1.88775 8.88649V16.0418L4.86425 19.1973H10.8681L14.0529 16.0418V9.99945H8.03167L9.49825 4.50256L1.88775 8.88649Z"></path><path d="M70.5221 5.59043C73.7371 5.59044 75.7501 7.75381 75.7501 11.0289V18.3902C75.7501 19.2615 75.7501 19.2616 76.6816 20.6737H71.814C72.7454 19.3818 72.7456 19.3518 72.7456 18.4202V11.78C72.7455 9.37627 71.3634 8.02413 69.2301 8.02413C67.5174 8.02414 66.3456 8.77544 65.5945 10.1576V18.3602C65.5945 19.2315 65.5944 19.2316 66.526 20.6737H61.6284C62.5898 19.3818 62.5897 19.3518 62.5897 18.4202V9.25607C62.5897 8.32465 62.5898 7.66363 61.5382 6.70216L65.5945 5.83085V8.38476C66.6761 6.55194 68.4189 5.59043 70.5221 5.59043Z"></path></svg><p>Backed by Y Combinator.</p></div>
+<nav aria-label="Product"><h2>Product</h2><a href="#how">How it works</a><a href="#apply">Applies for you</a><a href="#pricing">Pricing</a><a href="#privacy">Privacy</a><a href="/api">API for developers</a></nav>
+<nav aria-label="Open source"><h2>Open source</h2><a href="https://github.com/tsenta/openjobs">GitHub</a><a href="https://github.com/tsenta/openjobs/blob/main/LICENSE">MIT license</a><a href="https://github.com/tsenta/openjobs/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/tsenta/openjobs/blob/main/COMPATIBILITY.md">Compatibility</a><a href="https://www.npmjs.com/package/@tsenta/openjobs">npm package</a></nav>
+<nav aria-label="Docs"><h2>Docs</h2><a href="https://github.com/tsenta/openjobs#readme">README</a><a href="https://github.com/tsenta/openjobs/blob/main/CLOUD.md">Cloud guide</a><a href="https://docs.tsenta.com/api/jobs-database/">Jobs database</a><a href="https://docs.tsenta.com/api/introduction">API reference</a></nav>
+</div>
+<div class="tsd-wrap"><div class="tsd-foot-base"><p>Hosted applying and the jobs database are run by Tsenta. <a href="https://tsenta.com/terms">Terms</a> <a href="https://tsenta.com/privacy">Privacy</a></p><a href="/agent.md">Markdown for AI agents</a></div></div>
+<svg aria-hidden="true" class="tsd-giant" fill="currentColor" viewBox="0 0 105 21.4"><path d="M27.0203 6.04161H33.5703L32.639 8.11486H27.0203V15.5664C27.0203 17.5494 28.1921 18.5109 29.9948 18.5109C31.3769 18.5109 32.5487 18.0002 33.2998 17.0385C32.9094 19.5625 30.9864 21.125 28.4323 21.125C25.4277 21.125 24.0155 19.262 24.0155 16.6179V8.11486H20.9508L27.0203 2.16555V6.04161Z"></path><path d="M82.775 6.04161H89.325L88.3937 8.11486H82.775V15.5664C82.775 17.5494 83.9468 18.5109 85.7496 18.5109C87.1317 18.5109 88.3034 18.0002 89.0546 17.0385C88.6641 19.5625 86.7411 21.125 84.187 21.125C81.1824 21.125 79.7703 19.262 79.7703 16.6179V8.11486H76.7055L82.775 2.16555V6.04161Z"></path><path d="M39.5391 5.59043C41.1314 5.59043 42.694 6.01103 43.8958 6.9124V10.1876C42.6939 8.41483 40.9512 7.30304 39.2686 7.30304C37.8264 7.30305 37.0452 8.05424 37.0452 9.13586C37.0452 10.0072 37.5259 10.6983 38.7578 11.2091L41.7023 12.5011C43.5353 13.3123 44.587 14.5443 44.587 16.6476C44.587 19.2015 42.5137 21.1243 39.3587 21.1243C37.2856 21.1243 35.6029 20.5835 34.311 19.5319L33.9504 15.7762C35.8433 18.3301 37.8865 19.3817 39.6893 19.3817C41.0113 19.3817 41.9427 18.6606 41.9428 17.4588C41.9428 16.3772 41.432 15.7461 40.3203 15.2654L37.2554 13.9434C35.3626 13.1021 34.371 11.78 34.371 9.94715C34.3711 7.42327 36.5043 5.59045 39.5391 5.59043Z"></path><path d="M53.1645 5.59043C57.6114 5.59043 60.1653 8.47493 60.1353 12.8317H48.988C48.988 16.5274 51.512 18.5104 54.9071 18.5104C57.1005 18.5104 58.9033 17.8192 59.8949 16.3771C59.6245 19.1113 57.4611 21.1243 53.6152 21.1243C49.1081 21.1243 45.9532 18.2699 45.9532 13.4326C45.9532 9.10587 48.5374 5.59043 53.1645 5.59043ZM53.0743 7.03261C50.6406 7.03261 49.1982 8.71533 49.018 11.4195H57.0406C57.0105 8.95569 55.6282 7.03261 53.0743 7.03261Z"></path><path d="M96.2263 5.59043C99.9821 5.59044 102.085 7.63366 102.085 11.4195V17.3086C102.085 18.3002 102.626 18.8708 103.528 18.8708C104.129 18.8708 104.64 18.6606 105 18.2099C104.85 20.0127 103.588 21.1243 101.935 21.1243C100.373 21.1243 99.4112 20.2831 99.1409 18.7808C98.2695 20.1029 96.5568 21.1243 94.5437 21.1243C91.7794 21.1243 89.7964 19.5319 89.7964 17.2484C89.7964 14.9049 91.6892 13.3726 94.9944 12.8017L99.0807 12.1106V11.72C99.0807 9.28618 97.6384 7.9341 95.0244 7.9341C92.831 7.93411 91.2987 8.77533 90.1868 10.548C90.5475 7.36314 92.8311 5.59043 96.2263 5.59043ZM95.7457 14.0334C93.7625 14.364 92.8912 15.3856 92.8912 16.6776C92.8912 18.1497 94.0931 18.9911 95.7757 18.9911C97.278 18.991 98.4198 18.3302 99.0807 17.3086V13.4026L95.7457 14.0334Z"></path><path d="M10.5308 8.1117H15.9407V17.1061L11.9641 21.0522H3.92713L0 17.1061V7.24249L12.8168 0L10.5308 8.1117ZM1.88775 8.88649V16.0418L4.86425 19.1973H10.8681L14.0529 16.0418V9.99945H8.03167L9.49825 4.50256L1.88775 8.88649Z"></path><path d="M70.5221 5.59043C73.7371 5.59044 75.7501 7.75381 75.7501 11.0289V18.3902C75.7501 19.2615 75.7501 19.2616 76.6816 20.6737H71.814C72.7454 19.3818 72.7456 19.3518 72.7456 18.4202V11.78C72.7455 9.37627 71.3634 8.02413 69.2301 8.02413C67.5174 8.02414 66.3456 8.77544 65.5945 10.1576V18.3602C65.5945 19.2315 65.5944 19.2316 66.526 20.6737H61.6284C62.5898 19.3818 62.5897 19.3518 62.5897 18.4202V9.25607C62.5897 8.32465 62.5898 7.66363 61.5382 6.70216L65.5945 5.83085V8.38476C66.6761 6.55194 68.4189 5.59043 70.5221 5.59043Z"></path></svg>
 </footer>
+</div>
 </body>
 </html>

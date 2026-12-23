@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "rewrites": [
+    { "source": "/j/:id", "destination": "https://tsenta.com/jobpage/:id?via=openjobs.sh" },
     { "source": "/api/SKILL.md", "destination": "/.well-known/agent-skills/tsenta-api/SKILL.md" },
     { "source": "/ingest/static/:path*", "destination": "https://us-assets.i.posthog.com/static/:path*" },
     { "source": "/ingest/:path*/", "destination": "https://us.i.posthog.com/:path*/" },
@@ -27,7 +28,7 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!j/).*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
