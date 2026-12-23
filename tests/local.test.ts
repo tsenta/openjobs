@@ -218,6 +218,26 @@ test('feed descriptions decode text the publisher escaped inside its HTML', asyn
   }
 })
 
+test('a Lever posting keeps its requirement lists and closing note', async () => {
+  const posting = {
+    hostedUrl: 'https://example.invalid/job', text: 'Platform Engineer', descriptionPlain: 'Join the data team.',
+    lists: [
+      {text: 'What you will do', content: '<li>Run the platform</li><li>Mentor others</li>'},
+      {text: 'What we require', content: '<li>Kafka &amp; Java</li><li>Latency &lt; 10 ms</li>'},
+    ],
+    additional: '<div>You need the right to work in Canada.</div>',
+  }
+  const search = async (row: object, query: string) => searchFeed('lever', 'ABC', query, 1, async () => Response.json([row]))
+  const [job] = await search(posting, 'kafka')
+  assert.equal(job.description, 'Join the data team. What you will do Run the platform Mentor others ' +
+    'What we require Kafka & Java Latency < 10 ms You need the right to work in Canada.')
+  // Lists and the closing note are optional, and an unexpected shape is ignored.
+  for (const extra of [{}, {lists: []}, {lists: 'none'}, {lists: [null, {}]}]) {
+    const {lists, additional, ...intro} = posting
+    assert.equal((await search({...intro, ...extra}, 'platform'))[0].description, 'Join the data team.')
+  }
+})
+
 test('board search ranks title matches before description matches, then applies the limit', async () => {
   const job = (title: string, content: string) => ({absolute_url: `https://example.invalid/${title}`, title, content})
   const request: typeof fetch = async () => Response.json({jobs: [
