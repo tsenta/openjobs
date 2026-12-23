@@ -262,7 +262,8 @@ export async function localCommand(command: string, argv: string[], home: string
       if (has('live') && has('sandbox')) throw new Error('Choose either --live or --sandbox.')
       const filters = catalogFilters(flags, has('remote'), has)
       const env = catalogEnvironment(home, has('live') ? 'live' : has('sandbox') ? 'sandbox' : undefined)
-      const api = retrying(client(env, accountFor(home, env)))
+      const once = client(env, accountFor(home, env))
+      const api = retrying(once)
       // While free searches remain, ask for one page of at most 50 jobs, which is what a free search returns.
       const before = await catalogUsage(api)
       const free = typeof before?.freeRemaining === 'number' && before.freeRemaining > 0
@@ -274,7 +275,7 @@ export async function localCommand(command: string, argv: string[], home: string
       })
       const saved = saveSearch(home, jobs)
       const applicable = saved.jobs.some(job => job.canApply)
-      const [usage, freeLeft] = await Promise.all([catalogUsage(api), applicable ? freeApplications(api) : 0])
+      const [usage, freeLeft] = await Promise.all([catalogUsage(api), applicable ? freeApplications(once) : 0])
       // Say the price when this search used the last of it, not only when the next one is refused.
       const empty = !jobs.stopped && usage?.plan === 'pay_as_you_go' && usage.remaining === 0
       return {source, environment: env, ...saved, jobsUsage: usage, ...offerFor(saved.jobs, freeLeft, env),

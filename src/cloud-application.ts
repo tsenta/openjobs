@@ -97,20 +97,32 @@ export function zipCode(input: unknown, elsewhere = ELSEWHERE) {
 const ZIP_COUNTRIES = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM'])
 
 // Where the candidate lives, as the API takes it: zip in the US, country and postalCode elsewhere. A flag replaces
-// the same detail in the candidate file. Without a postal code the request still goes: some countries have none, and
+// the same detail in the candidate file, but never its country alone: the rest of that address is for somewhere else.
+// Without a postal code the request still goes: some countries have none, and
 // Tsenta names the field when it needs one.
 function setLocation(candidate: Body, flags: Context['flags']) {
   if (flags.zip !== undefined && flags['postal-code'] !== undefined) throw new Error('Use --zip in the US, or --country with --postal-code elsewhere, not both.')
-  const given = flags.country ?? candidate.country ?? undefined
-  const country = given === undefined ? undefined : String(given).trim().toUpperCase()
-  if (country !== undefined && !/^[A-Z]{2}$/.test(country)) throw new Error('Use --country with a two-letter code, for example IN, GB or DE.')
+  // Tsenta reads null and an empty string in the file as left out.
+  const filled = (value: unknown) => value === null || (typeof value === 'string' && !value.trim()) ? undefined : value
+  const code = (value: unknown) => {
+    if (value === undefined) return undefined
+    const country = String(value).trim().toUpperCase()
+    if (country === 'UK') throw new Error('The country code for the United Kingdom is GB.')
+    if (!/^[A-Z]{2}$/.test(country)) throw new Error('Use --country with a two-letter code, for example IN, GB or DE.')
+    return country
+  }
+  const saved = code(filled(candidate.country))
+  const country = code(flags.country) ?? saved
+  const moved = saved !== undefined ? country !== saved : filled(candidate.zip) !== undefined && country !== undefined && !ZIP_COUNTRIES.has(country)
+  if (moved) throw new Error(`The candidate file's address is in ${saved ?? 'the US'}, not ${country}. Change the country, postal code, city and state in the file, and leave out --country.`)
   // A code given as a flag stands alone, so an older one in the file never conflicts with it.
   const flagged = flags.zip !== undefined || flags['postal-code'] !== undefined
-  const zip = flagged ? flags.zip : candidate.zip ?? undefined
-  const postal = flagged ? flags['postal-code'] : candidate.postalCode ?? undefined
+  const zip = flagged ? flags.zip : filled(candidate.zip)
+  const postal = flagged ? flags['postal-code'] : filled(candidate.postalCode)
   if (zip !== undefined && postal !== undefined) throw new Error('The candidate file has both zip and postalCode. Keep zip in the US, or postalCode elsewhere.')
   delete candidate.zip
   delete candidate.postalCode
+  delete candidate.country
   if (country !== undefined) candidate.country = country
   if (country === undefined || ZIP_COUNTRIES.has(country)) {
     if (postal !== undefined && country === undefined) throw new Error('Add --country with --postal-code, for example --country IN --postal-code 560001.')

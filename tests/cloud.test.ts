@@ -308,9 +308,11 @@ test('candidates outside the US apply with a country and postal code, from flags
   assert.deepEqual((requests.at(-1)!.body as { candidate: Record<string, unknown> }).candidate.workAuthorizations, workAuthorizations)
   // A flag replaces the code in the file, whichever kind the file has.
   assert.deepEqual(await sent('--candidate', file, '--postal-code', '110001'), { ...india, postalCode: '110001' })
-  assert.deepEqual(await sent('--candidate', file, '--country', 'US', '--zip', '94103'), { zip: '94103', country: 'US', postalCode: undefined })
+  assert.deepEqual(await sent('--candidate', file, '--country', 'IN'), india)
+  // Tsenta reads an empty string as left out.
+  write({ country: 'US', zip: '94103', postalCode: '' })
+  assert.deepEqual(await sent('--candidate', file), { zip: '94103', country: 'US', postalCode: undefined })
   write({ zip: '94103' })
-  assert.deepEqual(await sent('--candidate', file, '--country', 'GB', '--postal-code', 'SW1A 1AA'), { zip: undefined, country: 'GB', postalCode: 'SW1A 1AA' })
   assert.deepEqual(await sent('--candidate', file), { zip: '94103', country: undefined, postalCode: undefined })
   // US territories use ZIP codes, and a country without postal codes needs none.
   assert.deepEqual(await sent('--country', 'PR', '--postal-code', '00901'), { zip: '00901', country: 'PR', postalCode: undefined })
@@ -322,6 +324,13 @@ test('candidates outside the US apply with a country and postal code, from flags
   await assert.rejects(call(['apply', jobUrl, '--zip', '560001']), /--country IN --postal-code 560001/)
   await assert.rejects(call(['apply', jobUrl, '--postal-code', '560001']), /Add --country/)
   await assert.rejects(call(['apply', jobUrl, '--country', 'India', '--postal-code', '560001']), /two-letter code/)
+  await assert.rejects(call(['apply', jobUrl, '--country', 'UK', '--postal-code', 'SW1A 1AA']), /United Kingdom is GB/)
+  // Another country never goes out with the file's old code or city.
+  for (const [saved, country] of [[{ country: 'IN', postalCode: '560001', city: 'Bengaluru' }, 'GB'], [{ country: 'DE', postalCode: '10115' }, 'US'], [{ zip: '94103', city: 'San Francisco' }, 'IN']] as const) {
+    write(saved)
+    await assert.rejects(call(['apply', jobUrl, '--candidate', file, '--country', country]), /address is in (?:IN|DE|the US), not/)
+    await assert.rejects(call(['apply', jobUrl, '--candidate', file, '--country', country, '--postal-code', '94103']), /address is in/)
+  }
   await assert.rejects(call(['apply', jobUrl, '--country', 'IN', '--zip', '94103']), /For IN use --postal-code/)
   await assert.rejects(call(['apply', jobUrl, '--country', 'US', '--postal-code', '560001']), /five-digit US ZIP/)
   await assert.rejects(call(['apply', jobUrl, '--zip', '94103', '--postal-code', '94103']), /not both/)

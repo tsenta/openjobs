@@ -152,6 +152,7 @@ type Options = {
   method?: string
   body?: Body
   headers?: Record<string, string>
+  timeoutMs?: number
 }
 export type Request = (path: string, options?: Options) => Promise<Body>
 
@@ -167,9 +168,10 @@ export function buyCredit(env: string) {
   return `Jobs cost $5 per 1,000 and applications $0.06 each, from the same prepaid credit. openjobs cloud checkout --dollars 5${liveFlag(env)} prints a card checkout link (any whole amount from $5 to $5,000), and nothing is charged until the person pays there. Free applications that are left still go first.`
 }
 
-// Free applications left for this organization's one candidate, or 0 when it has none or Tsenta does not say.
+// Free applications left for this organization's one candidate, or 0 when it has none or Tsenta does not say in time:
+// a search or a sign-in that has already worked never waits long for this. Pass a client that does not try again.
 export async function freeApplications(api: Request): Promise<number> {
-  const usage = await api('/partner/usage').catch((): Body => ({}))
+  const usage = await api('/partner/usage', { timeoutMs: 4_000 }).catch((): Body => ({}))
   const trial = usage.applicationTrial
   return record(trial) && typeof trial.remaining === 'number' && trial.remaining > 0 ? trial.remaining : 0
 }
@@ -234,7 +236,7 @@ const pathHints: Record<string, Record<string, string>> = {
 }
 
 export function client(env: Environment, account: Account): Request {
-  return async (path, { method, body, headers } = {}) => {
+  return async (path, { method, body, headers, timeoutMs = 60_000 } = {}) => {
     // The path is built from a public command or matched against the public route list.
     const developer = path.startsWith('/developer/')
     const noSession = path === '/developer/email/start' || path === '/developer/email/verify'
@@ -258,7 +260,7 @@ export function client(env: Environment, account: Account): Request {
       },
       body: body ? JSON.stringify(body) : undefined,
       redirect: 'error',
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(timeoutMs),
     }).catch(() => { throw Object.assign(new Error('Tsenta request interrupted. Check status before retrying a write.'), { code: 'request_interrupted' }) })
     if (response.status === 204) return { ok: true }
     const result: unknown = await response.json().catch(() => null)
