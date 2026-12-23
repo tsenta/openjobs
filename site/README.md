@@ -7,6 +7,6 @@ The landing page for openjobs.sh. Plain static files, no build step, no third-pa
 - `prompt.txt` and `agent.md`: the setup prompt the button copies. Keep both identical to the `#prompt-text` block in `index.html`.
 - `llms.txt`: a short description for agents.
 - `assets/fonts`: DM Sans, Newsreader, Hedvig Letters Serif, Hanken Grotesk and Geist Mono (SIL Open Font License, see the license files).
-- `vercel.json`: clean URLs and headers. Deploy with `site/` as the project root.
+- `vercel.json`: clean URLs and headers. `/j/<id>`, a page for one job, is served by Tsenta, which sets its own headers. Deploy with `site/` as the project root.
 
 Preview: `python3 -m http.server -d site 8000`, then open http://localhost:8000.
