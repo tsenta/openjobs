@@ -1,0 +1,116 @@
+/* openjobs.sh's home page and 404. The look and most of the pieces are api.css's (.tsd); only what the home page adds is here. */
+.oj-skip { position: absolute; left: 20px; top: -60px; z-index: 30; padding: 12px 18px; border-radius: 8px; background: #25466a; color: #fff }
+.oj-skip:focus { top: 14px }
+.tsd-hero-note code, .tsd-body code, .tsd-pricing code { font-size: .88em }
+.tsd-hero-note code { color: var(--ink); white-space: nowrap }
+
+/* The fit card */
+.oj-job { display: flex; align-items: center; gap: 12px; padding: 6px 8px 14px; border-bottom: 1px solid var(--edge) }
+.oj-avatar { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 8px; background: var(--teal); color: #fff; font: 400 21px/1 var(--display) }
+.oj-job p { font-weight: 500; line-height: 1.3 }
+.oj-job small, .oj-fit li small { display: block; font-size: 14px; font-weight: 400; line-height: 1.35; color: var(--quiet) }
+.oj-pay { margin-left: auto; font-size: 14px; color: var(--quiet); white-space: nowrap }
+.oj-fit .tsd-run-time { padding-top: 26px }
+.oj-fit .tsd-run-caption { padding-bottom: 18px }
+.oj-fit .tsd-run-track span { width: 88% }
+.oj-fit .tsd-run-steps li { padding: 9px 0; line-height: 1.35 }
+.oj-fit li small { margin-top: 2px; transition: opacity .2s }
+.oj-fit li:not([data-done]) small { opacity: .55 }
+.tsd-run-steps .oj-gap .tsd-run-check { position: relative }
+.tsd-run-steps .oj-gap[data-done] .tsd-run-check { background: #f1e3c8; border-color: #f1e3c8 }
+.tsd-run-steps .oj-gap .tsd-run-check::after { content: ""; width: 8px; height: 1.5px; background: #80581a }
+.tsd-hero .tsd-code pre { min-height: 512px }
+
+/* Four commands */
+.oj-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px 88px; align-items: end }
+.oj-head h2 { max-width: 14em }
+.oj-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 56px }
+.oj-cards > li { display: flex; flex-direction: column; min-height: 460px; border-radius: 10px; overflow: hidden; background: var(--tint) }
+.oj-cards > li:nth-child(4n + 2), .oj-cards > li:nth-child(4n + 3) { background: var(--mist) }
+.oj-cards-copy { padding: 32px 32px 0 }
+.oj-cards-copy code { font-size: 14px; color: var(--teal) }
+.oj-cards-copy h3 { margin-top: 12px }
+.oj-cards-copy p { margin-top: 10px; max-width: 52ch; color: var(--quiet); text-wrap: pretty }
+.oj-mock { flex: 1; margin: 34px 0 0 32px; padding: 14px 28px 0; background: #fff; border-radius: 10px 0 0 0; box-shadow: 0 16px 40px -18px rgba(15, 40, 50, .3) }
+.oj-query { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 11px 14px; border: 1px solid var(--navy); border-radius: 7px; background: #f3f6fa; font-size: 15px }
+.oj-query span, .oj-rows li > span, .oj-match p span { color: var(--faint); font-size: 14px }
+.oj-rows li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; border-bottom: 1px solid var(--edge); font-size: 15px }
+.oj-rows li:last-child { border-bottom: 0 }
+.oj-rows code { font-size: 14px }
+.oj-files li { min-height: 64px }
+.oj-files code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.oj-files em { flex: none; display: flex; align-items: center; gap: 6px; font-size: 14px; font-style: normal; color: var(--green) }
+.oj-match li { display: grid; grid-template-columns: 172px minmax(0, 1fr) 46px; min-height: 58px }
+.oj-match p { line-height: 1.3 }
+.oj-match p span { display: block }
+.oj-match strong { font-weight: 400; text-align: right; color: var(--quiet); font-variant-numeric: tabular-nums }
+.oj-bar { display: block; height: 14px; border-radius: 3px; background: var(--tint) }
+.oj-bar b { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #2b5054, #4f939f) }
+.oj-bar .oj-w100 { width: 100% }
+.oj-bar .oj-w87 { width: 87% }
+.oj-bar .oj-w82 { width: 82% }
+.oj-bar .oj-w67 { width: 67% }
+.oj-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 20px 20px 0 }
+.oj-board > div { display: grid; gap: 8px; align-content: start; padding: 12px 10px; border-radius: 8px 8px 0 0; background: var(--page); border: 1px solid var(--edge); border-bottom: 0 }
+.oj-board h4 { margin: 0 2px 2px; font: 500 14px/1.4 var(--sans) }
+.oj-board p { padding: 10px 11px; border: 1px solid var(--edge); border-radius: 7px; background: #fff; font-size: 14px; line-height: 1.3 }
+.oj-board p span { display: block; margin-top: 3px; color: var(--faint) }
+
+/* How it works */
+.oj-lines { max-width: 440px; margin-top: 36px }
+.oj-lines > p { margin-bottom: 4px; font-size: 15px; color: var(--faint) }
+.oj-lines .tsd-tool-line { background: var(--tint) }
+.oj-steps li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 8px 32px; padding: 30px 0 34px; border-top: 1px solid var(--edge) }
+.oj-steps li:last-child { border-bottom: 1px solid var(--edge) }
+.oj-steps p { color: var(--quiet); font-size: 17px; text-wrap: pretty }
+
+/* Receipts */
+.tsd-bill dd[data-no] { color: #9a3b2c }
+.tsd-bill dd[data-out] { flex: 0 1 auto; color: var(--navy); text-align: right }
+.tsd-bill .tsd-bill-total a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+.oj-private { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) }
+.oj-blue { background: linear-gradient(120deg, #213c59, #4a7fb8) }
+
+.oj-events code { font-size: 13px }
+
+/* The prompt */
+.oj-prompt { max-width: 900px }
+.oj-prompt .tsd-prompt-text { font-size: 14px; line-height: 1.7; letter-spacing: 0; white-space: pre-wrap }
+.oj-fetch { margin-top: 28px; color: #c0d5d5; font-size: 15px }
+.oj-fetch a { color: #fff; text-decoration: underline; text-underline-offset: 3px }
+#pricing .tsd-price dl div { grid-template-columns: 84px 1fr }
+.tsd-closing .oj-demo { margin-top: 20px; font-size: 15px }
+.tsd-foot-base p a { margin-left: 14px; text-decoration: underline; text-underline-offset: 3px }
+
+.oj-missing { min-height: 100vh }
+.oj-missing main img { width: 120px; height: auto; margin-bottom: 28px }
+
+@media (max-width: 900px) {
+  .tsd-hero .tsd-code pre { min-height: 0 }
+  .oj-head, .oj-cards, .oj-private { grid-template-columns: minmax(0, 1fr) }
+  .oj-cards > li { min-height: 0 }
+  .oj-mock { min-height: 232px }
+}
+@media (max-width: 640px) {
+  .tsd-nav-row { gap: 12px }
+  .tsd-nav-brand { gap: 10px }
+  .tsd-nav-brand span { padding-left: 10px }
+  .tsd-nav-brand .tsd-lockup { width: 92px }
+  .tsd-nav .tsd-btn { padding: 0 13px }
+  .oj-cards { margin-top: 36px }
+  .oj-cards-copy { padding: 26px 22px 0 }
+  .oj-mock { margin: 26px 0 0 22px; padding: 10px 20px 0; min-height: 0 }
+  .oj-query span { display: none }
+  .oj-match li { grid-template-columns: 142px minmax(0, 1fr) 42px; gap: 12px }
+  .oj-board { padding: 16px 0 0 16px; grid-template-columns: repeat(3, 148px); overflow: hidden }
+  .oj-steps li { grid-template-columns: minmax(0, 1fr); padding: 24px 0 26px }
+  .oj-steps p { font-size: 16px }
+  .oj-pay { display: none }
+  .tsd-bill .oj-claims { font-size: 15px }
+  .oj-prompt .tsd-prompt-text { font-size: 13px }
+  .tsd-foot-base { flex-direction: column }
+}
+@media (max-width: 360px) {
+  .oj-match li { grid-template-columns: minmax(0, 1fr) 42px }
+  .oj-bar { display: none }
+}

@@ -26,11 +26,16 @@
     const target = button.querySelector("[data-label]");
     if (!target) return;
     clearTimeout(button._reset);
+    const [icon, check] = button.querySelectorAll("svg");
+    const copied = (yes) => {
+      icon?.toggleAttribute("hidden", yes);
+      check?.toggleAttribute("hidden", !yes);
+    };
     target.textContent = label;
-    button.toggleAttribute("data-copied", label === "Copied");
+    copied(label === "Copied");
     button._reset = setTimeout(() => {
       target.textContent = "Copy prompt";
-      button.removeAttribute("data-copied");
+      copied(false);
     }, 2200);
   };
 
@@ -38,7 +43,7 @@
     button.hidden = false;
     if (button.tagName === "A") button.setAttribute("role", "button");
     button.setAttribute("aria-live", "polite");
-    const where = button.closest("header") ? "header" : button.closest("section[id]")?.id || "hero";
+    const where = button.closest("header") ? "header" : button.closest("footer") ? "closing" : button.closest("section[id]")?.id || "hero";
     button.addEventListener("click", async (event) => {
       event.preventDefault();
       try {
