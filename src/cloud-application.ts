@@ -31,7 +31,7 @@ function candidateFile(path: string) {
     'workHistory', 'education', 'languages', 'links', 'skills', 'licenses', 'selfIdentification',
     'availability', 'authorizedToWorkInUS', 'needsSponsorship', 'visaStatus', 'over18',
     'expectedAnnualSalary', 'desiredHourlyPay', 'yearsOfExperience', 'willingToRelocate',
-    'hasReliableTransportation', 'resumeUrl',
+    'hasReliableTransportation', 'resumeUrl', 'country', 'postalCode', 'workAuthorizations', 'citizenshipCountries',
   ])
   const details = parseObject(file(path, 512 * 1024).toString('utf8'))
   if (Object.keys(details).some(k => !fields.has(k))) throw new Error('Unknown candidate property. Use the candidate object from the Tsenta apply reference.')
@@ -84,10 +84,54 @@ export function checkLiveTarget(body: Body) {
   }
 }
 
-export function zipCode(input: unknown) {
-  const zip = text(input, '--zip or candidate.zip')
-  if (!/^\d{5}(?:-\d{4})?$/.test(zip)) throw new Error('Use --zip with a five-digit US ZIP or ZIP+4, for example 94103 or 94103-1234.')
-  return zip
+const ELSEWHERE = 'Outside the US use --country and --postal-code instead, for example --country IN --postal-code 560001.'
+
+export function zipCode(input: unknown, elsewhere = ELSEWHERE) {
+  if (typeof input !== 'string' || !/^\d{5}(?:-\d{4})?$/.test(input.trim())) {
+    throw new Error('Use --zip with a five-digit US ZIP or ZIP+4, for example 94103 or 94103-1234. ' + elsewhere)
+  }
+  return input.trim()
+}
+
+// The US and the territories that use its ZIP codes. Everyone else sends a country and its postal code.
+const ZIP_COUNTRIES = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM'])
+
+// Where the candidate lives, as the API takes it: zip in the US, country and postalCode elsewhere. A flag replaces
+// the same detail in the candidate file, but never its country alone: the rest of that address is for somewhere else.
+// Without a postal code the request still goes: some countries have none, and
+// Tsenta names the field when it needs one.
+function setLocation(candidate: Body, flags: Context['flags']) {
+  if (flags.zip !== undefined && flags['postal-code'] !== undefined) throw new Error('Use --zip in the US, or --country with --postal-code elsewhere, not both.')
+  // Tsenta reads null and an empty string in the file as left out.
+  const filled = (value: unknown) => value === null || (typeof value === 'string' && !value.trim()) ? undefined : value
+  const code = (value: unknown) => {
+    if (value === undefined) return undefined
+    const country = String(value).trim().toUpperCase()
+    if (country === 'UK') throw new Error('The country code for the United Kingdom is GB.')
+    if (!/^[A-Z]{2}$/.test(country)) throw new Error('Use --country with a two-letter code, for example IN, GB or DE.')
+    return country
+  }
+  const saved = code(filled(candidate.country))
+  const country = code(flags.country) ?? saved
+  const moved = saved !== undefined ? country !== saved : filled(candidate.zip) !== undefined && country !== undefined && !ZIP_COUNTRIES.has(country)
+  if (moved) throw new Error(`The candidate file's address is in ${saved ?? 'the US'}, not ${country}. Change the country, postal code, city and state in the file, and leave out --country.`)
+  // A code given as a flag stands alone, so an older one in the file never conflicts with it.
+  const flagged = flags.zip !== undefined || flags['postal-code'] !== undefined
+  const zip = flagged ? flags.zip : filled(candidate.zip)
+  const postal = flagged ? flags['postal-code'] : filled(candidate.postalCode)
+  if (zip !== undefined && postal !== undefined) throw new Error('The candidate file has both zip and postalCode. Keep zip in the US, or postalCode elsewhere.')
+  delete candidate.zip
+  delete candidate.postalCode
+  delete candidate.country
+  if (country !== undefined) candidate.country = country
+  if (country === undefined || ZIP_COUNTRIES.has(country)) {
+    if (postal !== undefined && country === undefined) throw new Error('Add --country with --postal-code, for example --country IN --postal-code 560001.')
+    if (zip === undefined && postal === undefined) throw new Error('Say where the candidate lives: --zip 94103 in the US. ' + ELSEWHERE)
+    candidate.zip = zipCode(zip ?? postal)
+  } else {
+    if (zip !== undefined) throw new Error(`--zip and candidate.zip are for US ZIP codes. For ${country} use --postal-code.`)
+    if (postal !== undefined) candidate.postalCode = text(postal, '--postal-code or candidate.postalCode')
+  }
 }
 
 export function memberOf(ctx: Context) {
@@ -112,7 +156,7 @@ export async function apply(ctx: Context) {
     firstName, lastName: rest.join(' '), phone: profile.phone, email: profile.email,
     ...(flags.candidate && candidateFile(text(flags.candidate, 'candidate file'))),
   }
-  candidate.zip = zipCode(flags.zip ?? candidate.zip)
+  setLocation(candidate, flags)
   if (flags.resume && candidate.resumeUrl) throw new Error('Supply only one of --resume or candidate.resumeUrl.')
   if (flags.resume) candidate.resumeBase64 = pdf(text(flags.resume, 'résumé file'))
   if (env === 'live' && !candidate.resumeBase64 && !candidate.resumeUrl) {
@@ -140,7 +184,8 @@ export async function apply(ctx: Context) {
       notice: (reviewBeforeSubmit
         ? 'No request sent. With permission add --confirm to start in review mode. Live runs may create employer drafts, reserve credit and share candidate information.'
         : 'No request sent. WARNING: review is OFF. With --confirm a live application may be submitted to the employer without another approval and spend credit.') +
-        (env === 'live' && !flags['no-mailbox'] ? ' Before it sends, a live run checks that Tsenta can read the employer\'s email (openjobs cloud mailbox' + (member === 'openjobs' ? '' : ' --member ' + member) + ' --live).' : ''),
+        (env === 'live' && !flags['no-mailbox'] ? ' Before it sends, a live run checks that Tsenta can read the employer\'s email (openjobs cloud mailbox' + (member === 'openjobs' ? '' : ' --member ' + member) + ' --live).' : '') +
+        (candidate.zip || candidate.postalCode ? '' : ` No postal code given. Leave it out only if ${candidate.country} has none.`),
     }
   }
   if (job?.source === 'demo') throw new Error('Demo jobs are offline only.')

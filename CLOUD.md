@@ -53,6 +53,7 @@ The CLI stores credentials separately from tracker data in `$XDG_CONFIG_HOME/ope
 ## 2. Find jobs
 
 ```sh
+# US ZIP codes only. Elsewhere: openjobs search "warehouse" --country GB --can-apply
 openjobs cloud recommend --zip 94103 --query "warehouse" --json
 openjobs cloud check https://jobs.example.com/tsenta-partner-sandbox/warehouse-associate-night-oakland
 ```
@@ -75,7 +76,23 @@ Review the local profile, especially contact details inferred from the résumé.
 }
 ```
 
-Before the first live application, choose how Tsenta reads the verification codes employers email. Tsenta fails a live application at once when it has no mailbox to read, so `cloud apply --live` checks first and refuses until one is set up. The choice is kept for the member.
+Outside the US, send `country` (a two-letter code) and `postalCode` instead of `zip`, with `city` and `state`. Leave `postalCode` out only where the country has none, such as the United Arab Emirates. Add `workAuthorizations` so Tsenta can answer an employer's questions about the right to work there.
+
+```json
+{
+  "firstName": "Priya",
+  "lastName": "Sharma",
+  "email": "priya@example.invalid",
+  "phone": "+919876543210",
+  "country": "IN",
+  "postalCode": "560001",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "workAuthorizations": [{"country": "IN", "authorized": true, "needsSponsorship": false, "basis": "citizen"}]
+}
+```
+
+Before the first live application, choose how Tsenta reads the verification codes employers email. Tsenta fails a live application at once when it has no mailbox to read, so `cloud apply --live` checks first and refuses until one is set up. The private inbox is the quickest: it is ready at once. The choice is kept for the member.
 
 ```sh
 openjobs cloud mailbox --live                                 # what is set up, and whether it is ready
@@ -93,7 +110,7 @@ The message list omits snippets and hides subjects on messages flagged as verifi
 
 ## 4. Apply and follow up
 
-Run without `--confirm` first. This preview works offline and does not read credentials. Supply a US ZIP or ZIP+4 using `--zip` or a string in `candidate.zip`. A valid format does not prove that the ZIP exists. Use a local job ID from `openjobs list`, a direct HTTPS job URL or `listing:ID` from recommendations. Local job IDs let `cloud status` update your tracker. A job found with `openjobs search` keeps its Tsenta listing ID, and applying to it in the same environment sends that ID. Search with `--can-apply` to save only jobs Tsenta can apply to. For a URL or listing, keep the returned application ID.
+Run without `--confirm` first. This preview works offline and does not read credentials. Supply a US ZIP or ZIP+4 using `--zip` or a string in `candidate.zip`. Outside the US use `--country IN --postal-code 560001`, or `country` and `postalCode` in the candidate file. A valid format does not prove that the code exists. Use a local job ID from `openjobs list`, a direct HTTPS job URL or `listing:ID` from recommendations. Local job IDs let `cloud status` update your tracker. A job found with `openjobs search` keeps its Tsenta listing ID, and applying to it in the same environment sends that ID. Search with `--can-apply` to save only jobs Tsenta can apply to. For a URL or listing, keep the returned application ID.
 
 ```sh
 job=https://jobs.example.com/tsenta-partner-sandbox/warehouse-associate-night-oakland
@@ -107,6 +124,7 @@ For live work, explicitly provide a PDF of up to 5 MiB with `--resume`, or suppl
 
 ```sh
 openjobs cloud apply JOB_ID --zip 94103 --resume ./resume.pdf --live
+openjobs cloud apply JOB_ID --country IN --postal-code 560001 --resume ./resume.pdf --live
 ```
 
 Add `--confirm` only when authorized. A live request shares the candidate details and résumé with Tsenta and can start an employer draft or reserve credit. Include an optional text cover letter with `--letter FILE.txt`. The CLI defaults to review before submission. **With `--auto-submit`, review is off.** The employer may receive the application without another approval. Only use this with prior permission for that job. Do not invent missing information or accept employer terms on someone else’s behalf.
@@ -120,7 +138,7 @@ Repeat the same apply command after a timeout. Its key is stable for the same en
 
 ## 5. Hand payment to the buyer
 
-Eligible new live organizations get up to 25 standard applications for one candidate. Check `applicationTrial` with `cloud usage` or `cloud account`. Start within 14 days of signup and use within 14 days of the first accepted application. A failed application releases its slot. Buying credit keeps the unused slots: they go first, and credit pays for what the trial does not cover. Sandbox credit is separate.
+Eligible new live organizations get up to 25 standard applications for one candidate. Sign-in and search show how many are left as `freeApplicationsLeft`. Check `applicationTrial` with `cloud usage` or `cloud account`. Start within 14 days of signup and use within 14 days of the first accepted application. A failed application releases its slot. Buying credit keeps the unused slots: they go first, and credit pays for what the trial does not cover. Sandbox credit is separate.
 
 ```sh
 # Choose one. Prints a checkout link for any whole amount from $5 to $5,000.

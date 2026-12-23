@@ -48,7 +48,7 @@ const scope = (member: string, env: Environment) => (member === 'openjobs' ? '' 
 
 function choices(member: string, env: Environment) {
   const s = scope(member, env)
-  return `Ask the person which one they want. 1) A private Tsenta inbox: openjobs cloud mailbox inbox${s}. It is ready at once, employers write to that address instead of theirs, and openjobs cloud messages${s} lists the mail. 2) Their own Gmail: openjobs cloud mailbox gmail${s}. It prints a Google link they open to let Tsenta read that Gmail, and employers write to their usual address.`
+  return `The quickest is a private Tsenta inbox, ready at once with nothing to connect: openjobs cloud mailbox inbox${s}. Employers write to that address instead of the person's, interview invitations included, and openjobs cloud messages${s} lists the mail. Suggest it and set it up once the person agrees. If they want employers to write to their own address, connect their Gmail: openjobs cloud mailbox gmail${s} prints a Google link they open to let Tsenta read it.`
 }
 
 const unusedInbox = (address: string, email: string | undefined, s: string) =>

@@ -288,6 +288,58 @@ test('preview checks ZIP offline, names the flag, and explicitly warns when revi
   assert.equal(requests.length, 0)
 })
 
+test('candidates outside the US apply with a country and postal code, from flags or the candidate file', async t => {
+  const { call, requests, queue, home, root } = setup(t)
+  process.env.TSENTA_PARTNER_KEY = apiKey
+  updateState(home, state => Object.assign(state.profile, { name: 'Asha Rao', phone: '+919876543210', email }))
+  const file = join(root, 'candidate.json')
+  const write = (value: object) => writeFileSync(file, JSON.stringify(value))
+  const sent = async (...args: string[]) => {
+    queue({ applicationId: 'one' })
+    await call(['apply', jobUrl, '--confirm', ...args])
+    const { zip, country, postalCode } = (requests.at(-1)!.body as { candidate: Record<string, unknown> }).candidate
+    return { zip, country, postalCode }
+  }
+  const india = { zip: undefined, country: 'IN', postalCode: '560001' }
+  assert.deepEqual(await sent('--country', 'in', '--postal-code', ' 560001 '), india)
+  const workAuthorizations = [{ country: 'IN', authorized: true, needsSponsorship: false, basis: 'citizen' }]
+  write({ country: 'IN', postalCode: '560001', city: 'Bengaluru', workAuthorizations, citizenshipCountries: ['IN'] })
+  assert.deepEqual(await sent('--candidate', file), india)
+  assert.deepEqual((requests.at(-1)!.body as { candidate: Record<string, unknown> }).candidate.workAuthorizations, workAuthorizations)
+  // A flag replaces the code in the file, whichever kind the file has.
+  assert.deepEqual(await sent('--candidate', file, '--postal-code', '110001'), { ...india, postalCode: '110001' })
+  assert.deepEqual(await sent('--candidate', file, '--country', 'IN'), india)
+  // Tsenta reads an empty string as left out.
+  write({ country: 'US', zip: '94103', postalCode: '' })
+  assert.deepEqual(await sent('--candidate', file), { zip: '94103', country: 'US', postalCode: undefined })
+  write({ zip: '94103' })
+  assert.deepEqual(await sent('--candidate', file), { zip: '94103', country: undefined, postalCode: undefined })
+  // US territories use ZIP codes, and a country without postal codes needs none.
+  assert.deepEqual(await sent('--country', 'PR', '--postal-code', '00901'), { zip: '00901', country: 'PR', postalCode: undefined })
+  assert.deepEqual(await sent('--country', 'AE'), { zip: undefined, country: 'AE', postalCode: undefined })
+  assert.match(String((await call(['apply', jobUrl, '--country', 'AE'])).notice), /No postal code given\. Leave it out only if AE has none/)
+
+  const before = requests.length
+  await assert.rejects(call(['apply', jobUrl]), /--zip 94103 in the US.*--country IN --postal-code 560001/)
+  await assert.rejects(call(['apply', jobUrl, '--zip', '560001']), /--country IN --postal-code 560001/)
+  await assert.rejects(call(['apply', jobUrl, '--postal-code', '560001']), /Add --country/)
+  await assert.rejects(call(['apply', jobUrl, '--country', 'India', '--postal-code', '560001']), /two-letter code/)
+  await assert.rejects(call(['apply', jobUrl, '--country', 'UK', '--postal-code', 'SW1A 1AA']), /United Kingdom is GB/)
+  // Another country never goes out with the file's old code or city.
+  for (const [saved, country] of [[{ country: 'IN', postalCode: '560001', city: 'Bengaluru' }, 'GB'], [{ country: 'DE', postalCode: '10115' }, 'US'], [{ zip: '94103', city: 'San Francisco' }, 'IN']] as const) {
+    write(saved)
+    await assert.rejects(call(['apply', jobUrl, '--candidate', file, '--country', country]), /address is in (?:IN|DE|the US), not/)
+    await assert.rejects(call(['apply', jobUrl, '--candidate', file, '--country', country, '--postal-code', '94103']), /address is in/)
+  }
+  await assert.rejects(call(['apply', jobUrl, '--country', 'IN', '--zip', '94103']), /For IN use --postal-code/)
+  await assert.rejects(call(['apply', jobUrl, '--country', 'US', '--postal-code', '560001']), /five-digit US ZIP/)
+  await assert.rejects(call(['apply', jobUrl, '--zip', '94103', '--postal-code', '94103']), /not both/)
+  write({ zip: '94103', postalCode: '560001', country: 'IN' })
+  await assert.rejects(call(['apply', jobUrl, '--candidate', file]), /both zip and postalCode/)
+  await assert.rejects(call(['recommend', '--zip', '560001']), /openjobs search "TITLE" --country CC --can-apply/)
+  assert.equal(requests.length, before)
+})
+
 test('missing field IDs survive structured errors without exposing credentials or server text', async t => {
   const { call, queue } = setup(t)
   process.env.TSENTA_PARTNER_KEY = apiKey
@@ -364,16 +416,20 @@ test('openjobs login: an agent sends the link, then verifies, accepts the terms 
   assert.ok(!requests.some(request => request.method === 'POST' && request.path === '/developer/signup'))
 
   queue({ signupOpen: true, organization: null }, { id: 'org' }, { apiKey: liveKey, keyId: 'k1' },
-    { plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 100, freeJobsPerSearch: 50, remaining: 5000 })
+    { plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 100, freeJobsPerSearch: 50, remaining: 5000 },
+    { applicationTrial: { limit: 25, remaining: 25, expiresAt: null } })
   pipe('')
   const done = await login([email, '--accept-terms', '--organization', 'Riley search'], home)
   assert.deepEqual([done.signedIn, done.organizationCreated, done.keyId, done.freeSearchesLeft, done.environment], [true, true, 'k1', 100, 'live'])
+  assert.equal((done as Record<string, unknown>).freeApplicationsLeft, 25)
+  assert.match(String(done.next), /you have 25 free applications for one candidate, no card needed/)
   const signup = requests.find(request => request.method === 'POST' && request.path === '/developer/signup')
   assert.deepEqual(signup?.body, { organizationName: 'Riley search', acceptTerms: true })
   assert.ok(!JSON.stringify(done).includes(liveKey))
 
-  queue({ plan: 'pay_as_you_go', freeRemaining: 99 })
-  assert.equal((await login([], home)).alreadySignedIn, true)
+  queue({ plan: 'pay_as_you_go', freeRemaining: 99 }, { balanceCents: 0 })
+  const again = await login([], home) as Record<string, unknown>
+  assert.deepEqual([again.alreadySignedIn, again.freeApplicationsLeft], [true, undefined])
 
   // The saved live key now runs a free search: one page of at most 50 jobs, however large --limit is.
   queue({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 99, freeJobsPerSearch: 50 },
@@ -384,6 +440,24 @@ test('openjobs login: an agent sends the link, then verifies, accepts the terms 
   assert.ok(!requests.some(request => request.path.includes('cursor=')))
   assert.deepEqual([result.added, (result.jobsUsage as Record<string, unknown>).freeRemaining, result.environment], [1, 98, 'live'])
   assert.match(String(result.limited), /up to 50 jobs/)
+
+  // Tsenta cannot apply to that job, so nothing was offered or read. One it can apply to brings up the free applications.
+  assert.equal(result.offer, undefined)
+  const searchWith = async (usage: unknown) => {
+    queue({ plan: 'pay_as_you_go', freeRemaining: 97 },
+      { jobs: [{ listingId: 'l9', url: 'https://boards.example.invalid/l9', title: 'Data Engineer', companyName: 'Example', canApply: true }] },
+      { plan: 'pay_as_you_go', freeRemaining: 96 }, usage)
+    return await localCommand('search', ['engineer'], home) as Record<string, unknown>
+  }
+  const offered = await searchWith({ applicationTrial: { limit: 25, remaining: 25, expiresAt: null } })
+  assert.equal(offered.freeApplicationsLeft, 25)
+  assert.match(String(offered.offer), /^You have 25 free applications for one candidate, no card needed\. Want Tsenta to apply to the one it can here\?.*--live.*Nothing is sent until you add --confirm\.$/)
+  assert.ok(localView(offered)?.includes(String(offered.offer)))
+  // Used up, not on offer, or unknown: no word of it, and the search still answers.
+  for (const usage of [{ applicationTrial: { limit: 25, remaining: 0, expiresAt: '2026-01-01T00:00:00.000Z' } }, { balanceCents: 0 }, Response.json({}, { status: 503 })]) {
+    const none = await searchWith(usage)
+    assert.deepEqual([none.matched, none.offer, none.freeApplicationsLeft], [1, undefined, undefined])
+  }
 
   // A throwaway address gets no free searches, so its first search is refused.
   queue({ plan: 'pay_as_you_go', freeAllowance: 0, freeRemaining: 0 }, Response.json({ code: 'out_of_credits' }, { status: 402 }))
