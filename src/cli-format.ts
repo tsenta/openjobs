@@ -8,7 +8,7 @@ type JobRow = Omit<Job, 'agent'> & {agent?: ReturnType<typeof agentSummary>, new
 type JobList = {
   home: string, total: number, jobs: JobRow[], next?: string, added?: number, duplicates?: number,
   skipped?: number, issues?: ImportIssue[], workspaceTotal?: number, matched?: number, merged?: number,
-  jobsUsage?: Record<string, unknown>, creditNeeded?: string, limited?: string, stoppedReason?: string,
+  jobsUsage?: Record<string, unknown>, creditNeeded?: string, offer?: string, limited?: string, stoppedReason?: string,
 }
 
 type ProfileView = {
@@ -95,6 +95,7 @@ function listView(result: JobList) {
     result.limited,
     result.stoppedReason,
     result.creditNeeded ?? usageLine(result.jobsUsage),
+    result.offer,
     result.next || (result.total === 0 ? 'Try openjobs search or openjobs import.' : 'Use openjobs show ID for details.'),
   ].filter(Boolean).join('\n')
 }

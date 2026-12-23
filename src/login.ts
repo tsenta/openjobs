@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline/promises'
 import { parseArgs } from 'node:util'
 import { manage, verifyEmail, type Context } from './cloud-account.ts'
-import { accountFor, client, record, stdin, withAccountLock, type Environment } from './cloud-transport.ts'
+import { accountFor, client, freeApplications, freeApplicationsLeft, record, stdin, withAccountLock, type Environment } from './cloud-transport.ts'
 
 export const TERMS = {
   terms: 'https://tsenta.com/terms',
@@ -40,6 +40,12 @@ export async function freeSearches(ctx: Context) {
   }
 }
 
+// What the account can still do for free: jobs database searches, and applications sent by Tsenta.
+async function allowances(ctx: Context): Promise<{freeSearchesLeft?: number, freeApplicationsLeft?: number}> {
+  const [searches, left] = await Promise.all([freeSearches(ctx), freeApplications(ctx.api)])
+  return {...searches, ...(left && {freeApplicationsLeft: left})}
+}
+
 async function finish(home: string, env: Environment, email: string, organization: string | undefined, keyName: string | undefined, accepted: boolean) {
   let ctx = contextFor(home, env)
   const membership = await ctx.api('/developer/signup')
@@ -54,10 +60,12 @@ async function finish(home: string, env: Environment, email: string, organizatio
   let keyId = ctx.account.keyId
   if (!ctx.account.key) keyId = (await manage('key-create', contextFor(home, env, [keyName ?? 'OpenJobs'])) as Record<string, unknown>).keyId as string
   const name = record(membership.organization) && typeof membership.organization.name === 'string' ? membership.organization.name : organization ?? email
+  const free = await allowances(contextFor(home, env))
   return {
-    signedIn: true, email, environment: env, organization: name, organizationCreated: created, keyId, keyStored: true,
-    ...await freeSearches(contextFor(home, env)),
-    next: 'Search with openjobs search "product engineer". Company boards work without an account: --source greenhouse, lever or ashby.',
+    signedIn: true, email, environment: env, organization: name, organizationCreated: created, keyId, keyStored: true, ...free,
+    next: 'Search with openjobs search "product engineer" --can-apply.' +
+      (free.freeApplicationsLeft ? ` Then pick a job for Tsenta to apply to: you have ${freeApplicationsLeft(free.freeApplicationsLeft)}.` : '') +
+      ' Company boards work without an account: --source greenhouse, lever or ashby.',
   }
 }
 
@@ -98,7 +106,7 @@ export async function login(argv: string[], home: string, prompt?: Prompt) {
   }
   const existing = accountFor(home, env)
   if (existing.key) {
-    return {signedIn: true, email: existing.email, environment: env, keyId: existing.keyId, alreadySignedIn: true, ...await freeSearches(contextFor(home, env)),
+    return {signedIn: true, email: existing.email, environment: env, keyId: existing.keyId, alreadySignedIn: true, ...await allowances(contextFor(home, env)),
       next: 'Already signed in for this workspace. Use openjobs cloud logout to switch accounts.'}
   }
 

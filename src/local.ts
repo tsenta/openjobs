@@ -6,7 +6,7 @@ import { agentSummary, recordAgentWork, staleParts } from './agent.ts'
 import { asText } from './handoff.ts'
 import { searchFeed } from './feeds.ts'
 import { catalogEnvironment, catalogUsage, type CatalogFilters, FREE_JOBS_PER_SEARCH, retrying, searchCatalog, type SearchStop } from './catalog.ts'
-import { accountFor, buyCredit, client } from './cloud-transport.ts'
+import { accountFor, buyCredit, client, freeApplications, freeApplicationsLeft, liveFlag } from './cloud-transport.ts'
 import { asCsv, integer, readJobs, resumeProfile, writeNew, type ImportIssue } from './files.ts'
 import { addJobs, collapseRoles, getJob, rerank, trackJob, validateStatus, type JobInput } from './jobs.ts'
 import { prepare } from './prepare.ts'
@@ -218,6 +218,14 @@ function stopReason(stop: SearchStop, env: string) {
   return `${what}: Tsenta refused the rest (${stop.code}). The jobs found are saved.`
 }
 
+// Free applications are worth offering only beside a job Tsenta can apply to that has not been started.
+function offerFor(jobs: Pick<Job, 'id' | 'canApply' | 'status'>[], left: number, env: string) {
+  const ready = jobs.filter(job => job.canApply && ['saved', 'shortlisted', 'prepared'].includes(job.status))
+  if (!left || !ready.length) return {}
+  return {freeApplicationsLeft: left, offer: `You have ${freeApplicationsLeft(left)}. Want Tsenta to apply to ${ready.length === 1 ? 'the one it can here' : `one of the ${ready.length} it can here`}? ` +
+    `Preview it with openjobs cloud apply ID --zip ZIP --resume FILE.pdf${liveFlag(env)} (outside the US, --country CC --postal-code CODE instead of --zip). Nothing is sent until you add --confirm.`}
+}
+
 const filters = ['status', 'min-score', 'limit', 'offset']
 
 function selectJobs(home: string, flags: Record<string, string | undefined>, defaultLimit?: number) {
@@ -265,10 +273,11 @@ export async function localCommand(command: string, argv: string[], home: string
         throw Object.assign(new Error(outOfCredit(before, env)), {code: 'out_of_credits', cloudFailure: error.cloudFailure})
       })
       const saved = saveSearch(home, jobs)
-      const usage = await catalogUsage(api)
+      const applicable = saved.jobs.some(job => job.canApply)
+      const [usage, freeLeft] = await Promise.all([catalogUsage(api), applicable ? freeApplications(api) : 0])
       // Say the price when this search used the last of it, not only when the next one is refused.
       const empty = !jobs.stopped && usage?.plan === 'pay_as_you_go' && usage.remaining === 0
-      return {source, environment: env, ...saved, jobsUsage: usage,
+      return {source, environment: env, ...saved, jobsUsage: usage, ...offerFor(saved.jobs, freeLeft, env),
         ...(empty && {creditNeeded: 'No free searches or credit left in the Tsenta jobs database. ' + buyCredit(env)}),
         ...(free && limit > perSearch && {limited: `A free search returns up to ${perSearch} jobs.`}),
         ...(jobs.stopped && {stopped: jobs.stopped, stoppedReason: stopReason(jobs.stopped, env)})}

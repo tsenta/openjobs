@@ -167,6 +167,16 @@ export function buyCredit(env: string) {
   return `Jobs cost $5 per 1,000 and applications $0.06 each, from the same prepaid credit. openjobs cloud checkout --dollars 5${liveFlag(env)} prints a card checkout link (any whole amount from $5 to $5,000), and nothing is charged until the person pays there. Free applications that are left still go first.`
 }
 
+// Free applications left for this organization's one candidate, or 0 when it has none or Tsenta does not say.
+export async function freeApplications(api: Request): Promise<number> {
+  const usage = await api('/partner/usage').catch((): Body => ({}))
+  const trial = usage.applicationTrial
+  return record(trial) && typeof trial.remaining === 'number' && trial.remaining > 0 ? trial.remaining : 0
+}
+
+export const freeApplicationsLeft = (left: number) =>
+  `${left} free ${left === 1 ? 'application' : 'applications'} for one candidate, no card needed`
+
 // Why the free application trial refused, by Tsenta's stable reason.
 const trialReasons: Record<string, string> = {
   trial_used: 'The 25 free applications are used.',

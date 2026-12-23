@@ -17,6 +17,7 @@ Tsenta's [application API](https://docs.tsenta.com/api/apply/) does the part an 
 - **It checks before it sends.** `openjobs cloud check URL` asks Tsenta whether it can apply to a posting. A job board's own page, an unsupported application system or a staffing agency is refused before anything is created or charged.
 - **It handles employer accounts.** On sites that make every candidate create an account first, such as Workday, iCIMS, SuccessFactors and UKG Pro, Tsenta creates the account with the candidate's email and confirms it.
 - **It reads verification codes.** Tsenta reads the codes and links employers send from a mail source you choose: a private Tsenta inbox, the candidate's own Gmail, or your mailbox API. `openjobs cloud mailbox` sets it up, and a live application waits until one is ready.
+- **It works outside the US.** Give the candidate's country and postal code in place of a US ZIP.
 - **You review before it submits.** By default the application stops at the filled form and nothing goes to the employer until you approve. Some systems, Workday among them, cannot pause for review. OpenJobs then stops instead of switching review off.
 - **It asks instead of guessing.** Questions Tsenta cannot answer from the candidate's details come back to you, and `openjobs cloud status` reports each application's state.
 
