@@ -7,9 +7,10 @@ import { test, type TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { searchFeed } from '../src/feeds.ts'
 import { resumeProfile } from '../src/files.ts'
-import { addJobs, trackJob } from '../src/jobs.ts'
+import { addJobs, collapseRoles, trackJob } from '../src/jobs.ts'
 import { localCommand } from '../src/local.ts'
 import { readState, updateState } from '../src/store.ts'
+import type { State } from '../src/types.ts'
 
 const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url))
 const file = (name: string) => fileURLToPath(new URL('../examples/' + name, import.meta.url))
@@ -453,4 +454,22 @@ test('record stores the agent\'s work from a file or stdin, and list, show, expo
   assert.match(run(home, ['record', id, path, '--clear'], false).error, /on its own/)
   assert.equal(run(home, ['help', 'record']).commands.record.checks.length, 5)
   assert.ok(run(home, ['help', 'record']).commands.record.limits)
+})
+
+test('a role saved before its postings were kept gets them back from a later search', () => {
+  const state = {profile: {keywords: []} as unknown as State['profile'], jobs: []} as State
+  const post = (id: string, location: string) => ({url: 'https://example.invalid/jobs/' + id, title: 'Engineer', company: 'Acme', location})
+  addJobs(state, [post('1', 'Tokyo; Paris')])
+  const [job] = state.jobs
+  assert.equal(job.postings, undefined)
+  // A search that repeats one link, in another form, is still one posting.
+  addJobs(state, collapseRoles([post('1', 'Tokyo; Paris'), post('1?utm_source=x', 'Tokyo; Paris')]), {sameRole: true})
+  assert.equal(job.postings, undefined)
+  addJobs(state, collapseRoles([post('2', 'Paris'), post('1', 'Tokyo')]), {sameRole: true})
+  assert.equal(state.jobs.length, 1)
+  assert.deepEqual(job.postings, [{url: job.url, location: 'Tokyo'}, {url: 'https://example.invalid/jobs/2', location: 'Paris'}])
+  // The same search again changes nothing.
+  const before = JSON.stringify(state)
+  addJobs(state, collapseRoles([post('2', 'Paris'), post('1', 'Tokyo')]), {sameRole: true})
+  assert.equal(JSON.stringify(state), before)
 })

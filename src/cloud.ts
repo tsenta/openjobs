@@ -18,7 +18,7 @@ const guide = {
     'recommend --zip 94103 [--query engineer] [--member ID]', 'check URL [URL...]',
     'mailbox [--member ID]', 'mailbox inbox [--member ID]', 'mailbox gmail [--email ADDRESS] [--member ID]',
     'inbox [--create] [--member ID]', 'messages [--member ID] [--cursor CURSOR]',
-    'apply JOB_ID|URL|listing:ID --zip ZIP|--country CC --postal-code CODE [--candidate FILE.json] [--resume FILE.pdf] [--inbox|--no-mailbox] [--letter FILE.txt] [--member ID] [--attempt N] [--confirm] [--auto-submit]',
+    'apply JOB_ID|URL|listing:ID --zip ZIP|--country CC --postal-code CODE [--candidate FILE.json] [--resume FILE.pdf] [--inbox|--no-mailbox] [--letter FILE.txt] [--posting N] [--member ID] [--attempt N] [--confirm] [--auto-submit]',
     'status ID', 'answer ID --confirm < answers.json',
     'approve ID REVIEW_ID [--edits < edits.json] --validate|--confirm', 'reject ID REVIEW_ID --confirm',
   ],
@@ -45,7 +45,7 @@ const commands: Record<string, [number, number, string?]> = {
   keys: [0, 0], 'key-create': [0, 1], 'key-revoke': [1, 1, 'confirm'], logout: [0, 0],
   checkout: [0, 0, 'applications cents dollars'], purchase: [1, 1], purchases: [0, 0], usage: [0, 0],
   recommend: [0, 0, 'member zip query'], check: [1, 300], mailbox: [0, 1, 'member email'], inbox: [0, 0, 'member create'], messages: [0, 0, 'member cursor'],
-  apply: [1, 1, 'member zip country postal-code resume candidate letter inbox no-mailbox attempt confirm auto-submit'],
+  apply: [1, 1, 'member zip country postal-code resume candidate letter inbox no-mailbox posting attempt confirm auto-submit'],
   status: [1, 1], answer: [1, 1, 'confirm'], approve: [2, 2, 'edits validate confirm'], reject: [2, 2, 'confirm'],
   request: [2, 2, 'member customer private idempotency-key auto-submit confirm'],
 }

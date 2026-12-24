@@ -1,4 +1,4 @@
-import { mergeLocations, roleKey, type JobInput } from './jobs.ts'
+import { joinRole, roleKey, type JobInput } from './jobs.ts'
 import { accountFor, client, record, type Body, type Environment, type Request } from './cloud-transport.ts'
 
 // Tsenta's jobs database: active listings classified across many employers, searched with the
@@ -138,7 +138,7 @@ export async function searchCatalog(query: string, limit: number, options: { env
   const api = options.api ?? retrying(client(options.env, accountFor(options.home, options.env)))
   // Jobs already returned were charged, so a refusal after the first page keeps them and stops.
   const jobs: JobInput[] & { stopped?: SearchStop, merged?: number } = []
-  // The same role in another city joins the first posting's locations, and its description is never read.
+  // The same role in another city joins the first posting, which keeps its link and location. Its description is never read.
   const roles = new Map<string, JobInput>()
   let details = options.details
   let cursor: string | null = null
@@ -164,7 +164,7 @@ export async function searchCatalog(query: string, limit: number, options: { env
       const key = roleKey(job)
       const first = key ? roles.get(key) : undefined
       if (first) {
-        first.location = mergeLocations(first.location, job.location)
+        joinRole(first, job)
         jobs.merged = (jobs.merged ?? 0) + 1
         continue
       }

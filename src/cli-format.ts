@@ -3,7 +3,7 @@ import type { prepare } from './prepare.ts'
 import type { ImportIssue } from './files.ts'
 import type { agentSummary } from './agent.ts'
 
-type JobRow = Omit<Job, 'agent'> & {agent?: ReturnType<typeof agentSummary>, new?: boolean}
+type JobRow = Omit<Job, 'agent' | 'postings'> & {agent?: ReturnType<typeof agentSummary>, new?: boolean, postingCount?: number}
 
 type JobList = {
   home: string, total: number, jobs: JobRow[], next?: string, added?: number, duplicates?: number,
@@ -48,6 +48,15 @@ function agentView(agent: AgentRecord | undefined, stale: string[] = []) {
   ].filter(Boolean).join('\n')
 }
 
+// Each posting of a role in several cities, with the number cloud apply takes.
+function postingsView(job: Job) {
+  if (!job.postings) return ''
+  return section('Postings, one per place (apply to one with openjobs cloud apply ' + job.id + ' --posting NUMBER)', job.postings.map((posting, i) =>
+    [i + 1 + '. ' + (posting.location || 'No location given'), posting.url,
+      posting.listingId && (posting.canApply ? 'Tsenta can apply' : 'Tsenta cannot apply') + ' (' + posting.listingEnvironment + ')',
+      job.applicationId && posting.url === (job.applicationUrl ?? job.url) && 'your application went here'].filter(Boolean).join('  ·  ')))
+}
+
 function jobView(job: Job & {agentStale?: string[]}) {
   const salary = [job.salaryMin && usd(job.salaryMin), job.salaryMax && usd(job.salaryMax)].filter(Boolean).join(' to ')
   const arrangement = job.remote ? 'remote' : job.remoteKnown ? 'onsite or hybrid' : ''
@@ -56,12 +65,13 @@ function jobView(job: Job & {agentStale?: string[]}) {
     [job.score + '% keyword match', agentFit(job.agent?.fit, job.agentStale?.includes('fit')), job.status, job.id].filter(Boolean).join('  ·  '),
     [job.location, arrangement, salary && salary + ' per year'].filter(Boolean).join('  ·  '),
     job.source + '  ·  ' + job.url,
-    job.listingId && `Tsenta listing ${job.listingId} (${job.listingEnvironment})  ·  ${job.canApply ? 'apply with openjobs cloud apply ' + job.id + (job.listingEnvironment === 'live' ? ' --live' : '') : 'Tsenta cannot apply to this one'}`,
+    postingsView(job),
+    job.listingId && !job.postings && `Tsenta listing ${job.listingId} (${job.listingEnvironment})  ·  ${job.canApply ? 'apply with openjobs cloud apply ' + job.id + (job.listingEnvironment === 'live' ? ' --live' : '') : 'Tsenta cannot apply to this one'}`,
     section('Keyword evidence', job.reasons),
     section('Gaps to check', job.gaps),
     agentView(job.agent, job.agentStale),
     job.notes && '\nNotes\n' + job.notes,
-    job.description && '\nPosting\n' + job.description,
+    job.description && '\nPosting' + (job.postings ? ' 1' : '') + '\n' + job.description,
   ].filter(Boolean).join('\n')
 }
 
@@ -91,7 +101,7 @@ function listView(result: JobList) {
       : `${result.jobs.length} shown · ${result.total} matching · ${result.workspaceTotal} total`,
     ...result.jobs.map(job =>
       [job.id, String(job.score).padStart(3) + '%', job.status.padEnd(11), role(job) + (job.agent?.score === undefined ? '' : '  ·  ' + agentFit(job.agent, job.agent.stale)) +
-        (job.new === undefined ? '' : (job.location ? '  ·  ' + job.location : '') + (job.new ? '  ·  new' : '  ·  already saved'))].join('  ')),
+        (job.new === undefined ? '' : (job.location ? '  ·  ' + job.location : '') + (job.postingCount ? '  ·  ' + job.postingCount + ' postings' : '') + (job.new ? '  ·  new' : '  ·  already saved'))].join('  ')),
     result.limited,
     result.stoppedReason,
     result.creditNeeded ?? usageLine(result.jobsUsage),

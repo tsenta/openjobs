@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { STATUSES, type Job, type Profile, type State } from './types.ts'
+import { STATUSES, type Job, type Posting, type Profile, type State } from './types.ts'
 
 export interface JobInput {
   url: string
@@ -14,6 +14,7 @@ export interface JobInput {
   listingId?: string
   canApply?: boolean
   listingEnvironment?: 'sandbox' | 'live'
+  postings?: Posting[]
 }
 
 export function webAddress(raw: string): URL {
@@ -201,7 +202,20 @@ export function fitLocation(value: string | undefined) {
   return out
 }
 
-// Collapses the same role posted in several cities into its first posting, which keeps the other locations.
+// The posting a job or a search result links to, with its Tsenta listing when it has a usable one.
+function postingOf(item: JobInput): Posting {
+  const { listingId, listingEnvironment } = item
+  const listed = listingId && /^[A-Za-z0-9._:-]{1,128}$/.test(listingId) && (listingEnvironment === 'sandbox' || listingEnvironment === 'live')
+  return { url: item.url, location: fitLocation(item.location), ...(listed && { listingId, listingEnvironment, canApply: item.canApply === true }) }
+}
+
+// Adds another city's posting of the same role to the first one, which keeps every location and every link.
+export function joinRole(first: JobInput, item: JobInput) {
+  first.postings = [...first.postings ?? [postingOf(first)], ...item.postings ?? [postingOf(item)]]
+  first.location = mergeLocations(first.location, item.location)
+}
+
+// Collapses the same role posted in several cities into its first posting, which keeps the others.
 export function collapseRoles<T extends JobInput>(inputs: T[]) {
   const kept = new Map<string, T>()
   const jobs: T[] & {merged?: number} = []
@@ -210,7 +224,7 @@ export function collapseRoles<T extends JobInput>(inputs: T[]) {
     const key = roleKey(item)
     const first = key ? kept.get(key) : undefined
     if (first) {
-      first.location = mergeLocations(first.location, item.location)
+      joinRole(first, item)
       merged++
       continue
     }
@@ -220,6 +234,48 @@ export function collapseRoles<T extends JobInput>(inputs: T[]) {
   }
   if (merged) jobs.merged = merged
   return jobs
+}
+
+// Remembers postings a saved role did not have yet. Returns whether there were any.
+function addPostings(job: Job, found: Posting[]) {
+  const usable = found.flatMap(posting => {
+    try { return [{ ...posting, url: webAddress(posting.url).href }] } catch { return [] }
+  })
+  const key = (posting: Posting) => idFrom(new URL(posting.url))
+  const known = job.postings ?? [postingOf(job)]
+  // A role saved before its postings were kept has every city on its first link. Give that link its own city back.
+  const own = !job.postings && usable.find(posting => key(posting) === key(known[0]))
+  if (own) known[0].location = own.location
+  const seen = new Set(known.map(key))
+  const added = usable.filter(posting => !seen.has(key(posting)) && seen.add(key(posting)))
+  if (!added.length) return false
+  job.postings = [...known, ...added]
+  if (added.some(posting => posting.canApply)) job.canApply = true
+  return true
+}
+
+const POSTINGS_NAMED = 10
+
+// The posting to apply to. A role with several is never a guess: the person's choice, then the one an earlier
+// application went to, then the only location that matches the profile. Anything else asks.
+export function choosePosting(job: Job, { location, env, number }: { location: string, env: 'sandbox' | 'live', number?: number }) {
+  const all = (job.postings ?? [postingOf(job)]).map((posting, i) => ({ ...posting, number: i + 1 }))
+  if (number !== undefined) {
+    const chosen = all.find(posting => posting.number === number)
+    if (!chosen) throw new Error(`Use --posting with a number from 1 to ${all.length}. openjobs show ${job.id} lists them.`)
+    return chosen
+  }
+  if (job.applicationId) return all.find(posting => posting.url === job.applicationUrl) ?? all[0]
+  const place = normalize(location)
+  const near = place ? all.filter(posting => (' ' + normalize(posting.location) + ' ').includes(' ' + place + ' ')) : []
+  const left = near.length ? near : all
+  // The same city posted twice is not a question for the person.
+  if (left.every(posting => normalize(posting.location) === normalize(left[0].location))) {
+    return left.find(posting => posting.canApply && posting.listingEnvironment === env) ?? left[0]
+  }
+  const names = left.slice(0, POSTINGS_NAMED).map(posting => `${posting.number}: ${posting.location || 'no location given'}`).join(' | ')
+  throw Object.assign(new Error(`This role has ${all.length} postings in different places. Add --posting with the number of the right one: ${names}` +
+    (left.length > POSTINGS_NAMED ? ` | and ${left.length - POSTINGS_NAMED} more. openjobs show ${job.id} lists them all.` : '.')), { code: 'choose_posting' })
 }
 
 // sameRole: a search result counts as saved when the tracker already holds the same role from another city.
@@ -237,6 +293,7 @@ export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {
     const sibling = !ids.has(id) && sameRole ? roles.get(roleKey(item)) : undefined
     if (sibling) {
       id = sibling.id
+      if (addPostings(sibling, item.postings ?? [postingOf(item)])) sibling.updatedAt = date
       // A location already cut to "and N more" stays as it is, so repeat searches never count a place twice.
       const location = /; and \d+ more$/.test(sibling.location) ? sibling.location : fitLocation(mergeLocations(sibling.location, item.location))
       if (location !== sibling.location) {
@@ -248,6 +305,7 @@ export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {
       landed.push(id)
       // A job saved earlier without its posting text gets it when a later search reads it (--details).
       const known = state.jobs.find(job => job.id === id)
+      if (known && !sibling && item.postings && addPostings(known, item.postings)) known.updatedAt = date
       const description = tidy(item.description, 16_000)
       if (known && description.length > (known.description?.length ?? 0)) {
         known.description = description
@@ -275,6 +333,7 @@ export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {
       job.listingEnvironment = item.listingEnvironment
       job.canApply = item.canApply === true
     }
+    if (item.postings) addPostings(job, item.postings)
     ids.add(id)
     if (sameRole && roleKey(job)) roles.set(roleKey(job), job)
     state.jobs.push(job)
