@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // A new process for each invocation, as an assistant would use it. Replace the
 // network entirely and provide no inherited credentials or personal config.
@@ -50,7 +50,7 @@ test('CLI streams email proof, keeps credentials across invocations and returns 
   `)
   const cli = fileURLToPath(new URL('../src/cli.ts', import.meta.url))
   function run(args: string[], input = '', exit = 0) {
-    const child = spawnSync(process.execPath, ['--import', mock, cli, 'cloud', ...args, '--json'], {
+    const child = spawnSync(process.execPath, ['--import', pathToFileURL(mock).href, cli, 'cloud', ...args, '--json'], {
       input,
       encoding: 'utf8',
       cwd: root,

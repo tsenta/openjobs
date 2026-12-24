@@ -88,8 +88,10 @@ test('email, signup, key, payment handoff and revocation stay environment-specif
   await assert.rejects(call(['usage']), /different managed key/)
   delete process.env.TSENTA_PARTNER_KEY
   assert.equal(requests.at(-1)?.headers.get('Authorization'), 'Bearer ' + sessionToken)
-  assert.equal(statSync(creds()).mode & 0o777, 0o600)
-  assert.equal(statSync(dir).mode & 0o777, 0o700)
+  if (process.platform !== 'win32') {
+    assert.equal(statSync(creds()).mode & 0o777, 0o600)
+    assert.equal(statSync(dir).mode & 0o777, 0o700)
+  }
   assert.ok(!creds().startsWith(home))
   await assert.rejects(call(['key-create']), /already exists/)
   const purchase = { purchaseId: 'purchase', amountCents: 500, status: 'pending', checkoutUrl: 'https://test.checkout.dodopayments.com/session/example' }
@@ -222,7 +224,7 @@ test('generic API accepts documented scoped operations and blocks sensitive outp
   assert.equal(requests[0].headers.get('X-Tsenta-Customer'), 'cust')
   assert.equal(jobs.tokens, '[hidden]')
   const message = await call(['request', 'GET', '/partner/inbox/messages/one', '--private'])
-  assert.equal(statSync(message.savedPrivateResult as string).mode & 0o777, 0o600)
+  if (process.platform !== 'win32') assert.equal(statSync(message.savedPrivateResult as string).mode & 0o777, 0o600)
   assert.equal(JSON.parse(readFileSync(message.savedPrivateResult as string, 'utf8')).text, 'private')
   assert.ok(!JSON.stringify(message).includes('"text"'))
 })
