@@ -93,6 +93,14 @@ openjobs list --min-score 50 --json
 
 The default source is the Tsenta jobs database: active postings from many employers, classified by role, seniority, location, pay and visa sponsorship. Sign in once with `openjobs login`, which emails you a link, asks you to accept the terms and saves a key, or set `TSENTA_PARTNER_KEY` (see [Cloud commands](CLOUD.md)). Every signed-in account gets 100 free searches of up to 50 jobs each, then $5 per 1,000 jobs from credit, up to 300 jobs a search. Throwaway email addresses get no free searches. It uses the live key when this workspace has one, else the sandbox key; choose with `--live` or `--sandbox`. After the free searches, each job returned counts once, and `--details` counts one more per job to read the full description, which improves matching. `--can-apply` returns only jobs Tsenta can apply to, which `openjobs list` marks with "Tsenta can apply". Search lists every job it matched, each marked new or already saved, and counts the same role posted in several cities once, with every location. Without a key, the Greenhouse, Lever and Ashby public feeds search one company by its board slug. Search sends only the search terms and board, never your résumé or profile. Respect each publisher's terms and rate limits. Check the original posting before relying on pay, location or opening status.
 
+To try a public feed without signing in, search the free US sample from The [Jobs API](https://thejobsapi.com/):
+
+```sh
+openjobs search "engineer" --source thejobsapi --limit 10
+```
+
+The sample contains 500 US postings and refreshes daily at midnight UTC. Each search sends only the title query and limit (1 to 100) in one request. Omit the query to browse a page. No key or company board is needed. A narrow search can return no matches.
+
 ### Prepare and track
 
 Substitute a real job ID from your list for `JOB_ID`.

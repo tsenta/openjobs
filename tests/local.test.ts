@@ -203,6 +203,40 @@ test('public feed connectors normalize publisher fields and make bounded request
   await assert.rejects(searchFeed('greenhouse', 'ABC', '', 1, async () => new Response('down', {status: 500})), /Unable/)
 })
 
+test('The Jobs API searches the US sample by title without a board or credentials', async () => {
+  const url = 'https://example.invalid/jobs/123'
+  const row = {
+    title: 'R&D Engineer', organization: 'Example', url, apply_url: 'https://example.invalid/apply',
+    locations: [{label: 'Austin, TX'}, {label: 'Reno, NV'}], description_text: 'Build tools', remote: false,
+    salary: {currency: 'USD', period: 'YEAR', min: 90000, max: 120000},
+  }
+  const jobs = await searchFeed('thejobsapi', '', 'R&D', 10, async (input, options) => {
+    assert.equal(String(input), 'https://api.thejobsapi.com/v1/demo/jobs?limit=10&title=R%26D')
+    assert.deepEqual(options?.headers, {Accept: 'application/json'})
+    return Response.json({jobs: [null, {}, row]})
+  })
+  assert.deepEqual(jobs, [{
+    source: 'thejobsapi', title: row.title, company: 'Example', url, location: 'Austin, TX; Reno, NV',
+    description: 'Build tools', remote: false, salaryMin: 90000, salaryMax: 120000,
+  }])
+  await assert.rejects(searchFeed('thejobsapi', 'ABC', '', 1), /Omit --board/)
+})
+
+test('The Jobs API leaves missing fields and non-annual or non-USD pay unknown', async () => {
+  const read = (jobs: unknown[]) => searchFeed('thejobsapi', '', '', 5, async () => Response.json({jobs}))
+  assert.deepEqual(await read([]), [])
+  for (const salary of [
+    null, {period: 'HOUR', currency: 'USD', min: 40}, {period: 'YEAR', currency: 'CAD', max: 90000},
+    {period: 'YEAR', currency: 'USD', min: 95000, max: 80000},
+  ]) {
+    const [job] = await read([{title: 'Engineer', url: 'https://example.invalid/job', salary}])
+    assert.equal(job.salaryMin, undefined)
+    assert.equal(job.salaryMax, undefined)
+    assert.equal(job.remote, undefined)
+    assert.equal(job.location, '')
+  }
+})
+
 test('feed descriptions decode text the publisher escaped inside its HTML', async () => {
   const url = 'https://example.invalid/job'
   const greenhouse = '&lt;p&gt;R&amp;amp;D&amp;nbsp;team &amp;mdash; it&amp;#8217;s &amp;lt;fast&amp;gt; &amp;bogus;&lt;/p&gt;'
