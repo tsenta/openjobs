@@ -77,6 +77,16 @@ test('adding a job uses the CLI ranking, link deduplication and persistent local
   assert.equal(readState(home).jobs.length, 1)
 })
 
+test('a role in several cities shows each posting, and never its Tsenta listing', async t => {
+  const { api, home } = await setup(t)
+  await api('POST', sample)
+  updateState(home, state => {
+    state.jobs[0]!.postings = [{url: sample.url, location: 'Remote'}, {url: 'https://example.invalid/two', location: 'Paris', listingId: 'lst_2', listingEnvironment: 'live', canApply: true}]
+  })
+  const [job] = (await (await api()).json()).jobs
+  assert.deepEqual(job.postings, [{url: sample.url, location: 'Remote'}, {url: 'https://example.invalid/two', location: 'Paris'}])
+})
+
 test('edits preserve the latest version and never overwrite a concurrent CLI update', async t => {
   const { api, home } = await setup(t)
   const [job] = (await (await api('POST', sample)).json()).jobs

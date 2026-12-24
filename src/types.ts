@@ -12,6 +12,15 @@ export interface Profile {
   minSalary: number
 }
 
+/** One link behind a role: the city it is for and, from the Tsenta jobs database, its own listing. */
+export interface Posting {
+  url: string
+  location: string
+  listingId?: string
+  canApply?: boolean
+  listingEnvironment?: 'sandbox' | 'live'
+}
+
 export interface Job {
   id: string
   title: string
@@ -35,10 +44,14 @@ export interface Job {
   applicationAttempt?: number
   applicationMember?: string
   applicationEnvironment?: 'sandbox' | 'live'
+  /** The posting the application went to, when the role has several. */
+  applicationUrl?: string
   /** A Tsenta jobs database listing: its ID, whether Tsenta can apply to it, and the environment it came from. */
   listingId?: string
   canApply?: boolean
   listingEnvironment?: 'sandbox' | 'live'
+  /** Every posting of a role an employer lists once per city, this job's own link first. Absent when there is one. */
+  postings?: Posting[]
   /** What the person's own AI agent recorded with openjobs record. OpenJobs makes no model calls. */
   agent?: AgentRecord
 }
