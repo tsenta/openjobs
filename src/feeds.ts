@@ -56,6 +56,30 @@ const feeds: Record<string, Feed> = {
       remote: typeof row.isRemote === 'boolean' ? row.isRemote : undefined,
     }),
   },
+  thejobsapi: {
+    endpoint: (_, query, limit) => {
+      const url = new URL('https://api.thejobsapi.com/v1/demo/jobs')
+      url.searchParams.set('limit', String(limit))
+      if (query.trim()) url.searchParams.set('title', query.trim())
+      return url.href
+    },
+    listings: response => object(response).jobs,
+    map: row => {
+      const locations = Array.isArray(row.locations) ? row.locations : []
+      const pay = object(row.salary)
+      const annual = pay.currency === 'USD' && pay.period === 'YEAR'
+      const amount = (n: unknown) => annual && typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : undefined
+      const min = amount(pay.min)
+      const max = amount(pay.max)
+      const invalid = min && max && min > max
+      return {
+        title: text(row.title), company: text(row.organization), url: text(row.url),
+        location: locations.map(place => text(object(place).label)).filter(Boolean).join('; '),
+        description: text(row.description_text), remote: typeof row.remote === 'boolean' ? row.remote : undefined,
+        salaryMin: invalid ? undefined : min, salaryMax: invalid ? undefined : max,
+      }
+    },
+  },
 }
 
 export const sources = Object.keys(feeds)
@@ -66,8 +90,9 @@ export async function searchFeed(source: string, board: string, query: string, l
   if (feed.boardRequired && !/^[a-z0-9][a-z0-9_-]{0,100}$/i.test(board)) {
     throw new Error('Provide the company board slug with --board NAME.')
   }
+  if (!feed.boardRequired && board) throw new Error('Omit --board for ' + source + '.')
   const url = feed.endpoint(board, query, limit)
-  const failure = `Unable to read ${source}. Check your connection and board name, or import a CSV file.`
+  const failure = `Unable to read ${source}. Check your connection${feed.boardRequired ? ' and board name' : ''}, or import a CSV file.`
   let raw: unknown
   try {
     const response = await request(url, {

@@ -3,7 +3,7 @@ import type { Job } from './types.ts'
 const publishers = new Map([
   ['tsenta', 'Tsenta jobs database'], ['greenhouse', 'Greenhouse'],
   ['lever', 'Lever'], ['ashby', 'Ashby'], ['demo', 'Fictional demo'],
-  ['csv', 'CSV import'], ['manual', 'Saved link'],
+  ['thejobsapi', 'The Jobs API (US sample)'], ['csv', 'CSV import'], ['manual', 'Saved link'],
 ])
 
 // A summary might be pasted directly into a message. Include only known public
