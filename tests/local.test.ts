@@ -218,6 +218,15 @@ test('feed descriptions decode text the publisher escaped inside its HTML', asyn
   }
 })
 
+test('a Lever posting keeps its requirement lists and closing text, so search can match them', async () => {
+  const request: typeof fetch = async () => Response.json([{
+    hostedUrl: 'https://example.invalid/lists', text: 'Engineer', descriptionPlain: 'About the team',
+    lists: [{text: 'What We Require', content: '<li>Python &amp; SQL</li><li>Kafka</li>'}], additionalPlain: 'Visa support',
+  }])
+  const [job] = await searchFeed('lever', 'ABC', 'python', 1, request)
+  assert.equal(job?.description, 'About the team\nWhat We Require\nPython & SQL Kafka\nVisa support')
+})
+
 test('board search ranks title matches before description matches, then applies the limit', async () => {
   const job = (title: string, content: string) => ({absolute_url: `https://example.invalid/${title}`, title, content})
   const request: typeof fetch = async () => Response.json({jobs: [

@@ -26,6 +26,13 @@ interface Feed {
   boardRequired?: boolean
 }
 
+// Lever returns the intro, the titled lists (requirements, responsibilities) and the closing text as separate fields.
+const leverDescription = (row: Entry) => [
+  text(row.descriptionPlain) || plain(row.description),
+  ...(Array.isArray(row.lists) ? row.lists : []).map(object).flatMap(list => [plain(list.text), plain(list.content)]),
+  text(row.additionalPlain) || plain(row.additional),
+].filter(Boolean).join('\n')
+
 const feeds: Record<string, Feed> = {
   greenhouse: {
     boardRequired: true,
@@ -42,7 +49,7 @@ const feeds: Record<string, Feed> = {
     listings: response => response,
     map: (row, board) => ({
       title: text(row.text), company: board, url: text(row.hostedUrl),
-      location: text(object(row.categories).location), description: text(row.descriptionPlain) || plain(row.description),
+      location: text(object(row.categories).location), description: leverDescription(row),
       remote: row.workplaceType ? row.workplaceType === 'remote' : undefined,
     }),
   },
