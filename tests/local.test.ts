@@ -247,6 +247,20 @@ test('board search counts a role posted in several cities once, with every locat
   assert.equal((jobs as {merged?: number}).merged, 2)
 })
 
+test('Ashby search keeps every location of a posting', async () => {
+  const post = (id: string, title: string, location: string, more?: unknown) =>
+    ({jobUrl: `https://example.invalid/${id}`, title, location, descriptionPlain: 'Build it', secondaryLocations: more})
+  const request: typeof fetch = async () => Response.json({jobs: [
+    post('1', 'Backend Engineer', 'Toronto', [{location: 'New York'}, {location: 'toronto'}, {location: 'US Remote'}]),
+    post('2', 'Data Engineer', 'London', []),
+    post('3', 'Platform Engineer', 'Paris', null),
+    post('4', 'Security Engineer', '', [{location: 'Berlin'}, {}, null]),
+  ]})
+  const search = async (query: string) => (await searchFeed('ashby', 'ABC', query, 10, request)).map(job => job.location)
+  assert.deepEqual(await search('engineer'), ['Toronto; New York; US Remote', 'London', 'Paris', 'Berlin'])
+  assert.deepEqual(await search('new york'), ['Toronto; New York; US Remote'])
+})
+
 function pdfFixture() {
   const stream = 'BT /F1 10 Tf 72 720 Td (Riley Chen) Tj 0 -20 Td (riley@example.invalid) Tj ET'
   const records = [

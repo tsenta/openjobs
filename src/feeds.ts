@@ -1,8 +1,9 @@
-import { collapseRoles, roleKey, type JobInput } from './jobs.ts'
+import { collapseRoles, mergeLocations, roleKey, type JobInput } from './jobs.ts'
 
 type Entry = Record<string, unknown>
 const object = (value: unknown): Entry =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Entry : {}
+const list = (value: unknown): unknown[] => Array.isArray(value) ? value : []
 const text = (value: unknown) => typeof value === 'string' ? value : ''
 const NAMED: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…',
@@ -52,7 +53,8 @@ const feeds: Record<string, Feed> = {
     listings: response => object(response).jobs,
     map: (row, board) => ({
       title: text(row.title), company: board, url: text(row.jobUrl),
-      location: text(row.location), description: text(row.descriptionPlain) || plain(row.descriptionHtml),
+      location: mergeLocations(text(row.location), ...list(row.secondaryLocations).map(place => text(object(place).location))),
+      description: text(row.descriptionPlain) || plain(row.descriptionHtml),
       remote: typeof row.isRemote === 'boolean' ? row.isRemote : undefined,
     }),
   },
