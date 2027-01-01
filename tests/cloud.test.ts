@@ -7,6 +7,7 @@ import { test, type TestContext } from 'node:test'
 import { localView } from '../src/cli-format.ts'
 import { receives } from '../src/cloud-mailbox.ts'
 import { cloud } from '../src/cloud.ts'
+import { addJobs, collapseRoles } from '../src/jobs.ts'
 import { readState, updateState } from '../src/store.ts'
 
 const email = 'test@example.invalid'
@@ -395,6 +396,50 @@ test('a job saved from a Tsenta search applies by its listing ID only in the env
   await call(['apply', 'liv', '--candidate', details, '--confirm'])
   assert.equal((requests[1].body as Record<string, unknown>).listingId, undefined)
   assert.equal((requests[1].body as Record<string, unknown>).jobUrl, 'https://example.test/job/two')
+})
+
+test('a role in several cities applies to the posting for the person\'s city, and asks when that is unclear', async t => {
+  const { call, requests, queue, root, home } = setup(t)
+  process.env.TSENTA_PARTNER_KEY = apiKey
+  const details = join(root, 'person.json')
+  writeFileSync(details, JSON.stringify(candidate))
+  const post = (id: string, location: string, canApply = true) =>
+    ({ title: 'Engineer', company: 'Acme', url: 'https://jobs.example.test/' + id, location, listingId: id, listingEnvironment: 'sandbox' as const, canApply })
+  const found = collapseRoles([post('tokyo', 'Tokyo, Japan', false), post('paris', 'Paris, France', false), post('paris2', 'Paris, France'), post('nyc', 'New York, NY')])
+  let id = ''
+  updateState(home, state => {
+    state.profile.location = 'Paris'
+    addJobs(state, found, { sameRole: true })
+    id = state.jobs[0].id
+  })
+  assert.equal(readState(home).jobs[0].canApply, true)
+  const apply = (...extra: string[]) => call(['apply', id, '--candidate', details, ...extra])
+  const place = (location: string) => updateState(home, state => { state.profile.location = location })
+
+  // Two Paris postings are one answer: the one Tsenta can apply to.
+  const preview = await apply()
+  assert.deepEqual([preview.target, (preview.posting as Record<string, unknown>).location], [{ listingId: 'paris2' }, 'Paris, France'])
+  // No match, or no location: nothing is sent, and the error numbers the choices.
+  for (const elsewhere of ['Berlin', '']) {
+    place(elsewhere)
+    await assert.rejects(apply('--confirm'), (error: Error & { code: string }) =>
+      error.code === 'choose_posting' && /1: Tokyo, Japan \| 2: Paris, France \| .*4: New York, NY/.test(error.message))
+  }
+  await assert.rejects(apply('--posting', '9'), /from 1 to 4/)
+  await assert.rejects(call(['apply', jobUrl, '--candidate', details, '--posting', '1']), /saved job/)
+  assert.equal(requests.length, 0)
+
+  // The person's choice wins over the profile, and a retry goes back to the same posting without asking.
+  place('Paris')
+  queue({ applicationId: 'a1', status: 'QUEUED' }, { applicationId: 'a1', status: 'FAILED' },
+    { applicationId: 'a1', status: 'FAILED', externalUserId: 'openjobs' }, { applicationId: 'a2', status: 'QUEUED' })
+  await apply('--posting', '4', '--confirm')
+  assert.equal((requests[0].body as Record<string, unknown>).listingId, 'nyc')
+  assert.match(localView(readState(home).jobs[0]) ?? '', /4\. New York, NY .*your application went here/)
+  await call(['status', 'a1'])
+  await apply('--attempt', '2', '--confirm')
+  assert.equal((requests[3].body as Record<string, unknown>).listingId, 'nyc')
+  assert.notEqual(requests[0].headers.get('idempotency-key'), requests[3].headers.get('idempotency-key'))
 })
 
 test('openjobs login: an agent sends the link, then verifies, accepts the terms and saves a live key in one step', async t => {

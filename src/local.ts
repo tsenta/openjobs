@@ -59,8 +59,9 @@ function catalogFilters(flags: Record<string, string | undefined>, remote: boole
 }
 
 function summary(job: Job, profile: Profile) {
-  const {description, notes, applicationMember, agent, ...row} = job
-  return {...row, agent: agentSummary(job, profile)}
+  // A list says how many postings a role has. show ID prints them.
+  const {description, notes, applicationMember, agent, postings, ...row} = job
+  return {...row, ...(postings && {postingCount: postings.length}), agent: agentSummary(job, profile)}
 }
 
 function readRecord(input: string) {

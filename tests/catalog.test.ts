@@ -318,6 +318,16 @@ test('the same role posted in several cities is one job with every location, and
   assert.equal(later.jobs[0].location, 'Austin, TX; Denver, CO; Seattle, WA; Chicago, IL')
   const { readState } = await import('../src/store.ts')
   assert.equal(readState(home).jobs.length, 3)
+  // Each city keeps its own link and listing, and the first one stays the job's own.
+  const saved = readState(home).jobs.find(job => job.listingId === 'a1')!
+  assert.deepEqual(saved.postings?.map(posting => [posting.listingId, posting.location]), [
+    ['a1', 'Austin, TX'], ['a2', 'Denver, CO'], ['a3', 'Austin, TX'], ['a4', 'Seattle, WA'], ['a5', 'Chicago, IL']])
+  assert.equal(saved.postings![0].url, saved.url)
+  assert.equal(readState(home).jobs.find(job => job.listingId === 'b1')!.postings, undefined)
+  // Lists only count them, and showing the job prints them.
+  assert.equal((later.jobs[0] as {postingCount?: number}).postingCount, 5)
+  assert.match(localView(later) ?? '', /5 postings/)
+  assert.match(localView(await localCommand('show', [saved.id], home) as object) ?? '', /2\. Denver, CO {2}· {2}https:/)
 
   // A saved job keeps at most 200 characters of places, and says how many more there are.
   const many = fitLocation(mergeLocations(...Array.from({ length: 40 }, (_, i) => `City Number ${i}, ST`)))

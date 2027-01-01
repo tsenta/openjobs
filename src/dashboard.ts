@@ -68,13 +68,14 @@ function snapshot(state: State) {
     statuses: STATUSES,
     jobs: state.jobs.map(job => {
       const { id, title, company, url, location, remote, salaryMin, salaryMax, score, reasons,
-        status, source, notes, createdAt, updatedAt, description } = job
+        status, source, notes, createdAt, updatedAt, description, postings } = job
       // The agent's record is read-only here. Only openjobs record changes it.
       const agent = job.agent && { by: job.agent.by, fit: job.agent.fit, updatedAt: job.agent.updatedAt,
         resume: job.agent.resume?.text, letter: job.agent.letter?.text, interview: job.agent.interview?.text,
         stale: staleParts(job.agent, state.profile) }
       return { id, title, company, url, location, remote, salaryMin, salaryMax, score, reasons,
-        status, source, notes, createdAt, updatedAt, description, agent, version: version(job),
+        status, source, notes, createdAt, updatedAt, description, agent,
+        postings: postings?.map(({ url, location }) => ({ url, location })), version: version(job),
         allowedStatuses: allowedStatuses(job) }
     }),
   }

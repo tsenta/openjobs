@@ -309,11 +309,31 @@ async function save(method, payload, message, form) {
   }
 }
 
+// A role posted once per city: one link per posting, so nobody opens another city's by mistake.
+function showPostings(postings = []) {
+  const safe = value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password } catch { return false } }
+  const links = postings.filter(posting => safe(posting.url)).map(posting => {
+    const item = el('li')
+    const link = el('a', '', posting.location || 'No location given')
+    link.href = posting.url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    item.append(link)
+    return item
+  })
+  $('postings').replaceChildren(...links)
+  $('postings').hidden = !links.length
+  if (links.length) $('link').hidden = true
+}
+
 function showJob(job) {
   editing = job
   $('employer').replaceChildren(employer(job))
   $('job-title').textContent = job.title
-  $('job-location').textContent = [place(job), salary(job)].filter(Boolean).join('  ·  ')
+  // The posting links below name each city.
+  const where = job.postings ? job.remote ? 'Remote' : '' : place(job)
+  $('job-location').textContent = [where, salary(job)].filter(Boolean).join('  ·  ')
+  $('job-location').hidden = !$('job-location').textContent
   let url
   try { url = new URL(job.url) } catch { /* Invalid local link. */ }
   $('demo-info').hidden = job.source !== 'demo'
@@ -321,6 +341,7 @@ function showJob(job) {
   $('link').hidden = job.source === 'demo' || !url || url.protocol !== 'https:' || !!url.username || !!url.password
   $('link').removeAttribute('href')
   if (!$('link').hidden) $('link').href = url.href
+  showPostings(job.postings)
   $('status').replaceChildren(...job.allowedStatuses.map(value => new Option(title(value), value)))
   $('status').value = job.status
   $('status').disabled = job.allowedStatuses.length === 1

@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { integer, type Context } from './cloud-account.ts'
 import { mailboxFor } from './cloud-mailbox.ts'
 import { identifier, liveFlag, parseObject, stdin, text, type Body } from './cloud-transport.ts'
+import { choosePosting } from './jobs.ts'
 import { readState, updateState } from './store.ts'
 import type { Job } from './types.ts'
 
@@ -47,7 +48,7 @@ function applicationKey(env: string, member: string, posting: string, attempt: n
   return bytes.toString('hex', 0, 16).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
 }
 
-function updateJob(ctx: Context, original: Job, applicationId: string, status: unknown, attempt?: number) {
+function updateJob(ctx: Context, original: Job, applicationId: string, status: unknown, attempt?: number, url?: string) {
   const { home, env } = ctx
   updateState(home, state => {
     const current = state.jobs.find(j => j.id === original.id)
@@ -60,6 +61,7 @@ function updateJob(ctx: Context, original: Job, applicationId: string, status: u
     if (attempt !== undefined) {
       current.applicationAttempt = attempt
       current.applicationMember = memberOf(ctx)
+      if (current.postings) current.applicationUrl = url
     }
     current.status = status === 'SUBMITTED' ? 'applied' : status === 'FAILED' ? 'prepared' : 'applying'
     current.updatedAt = new Date().toISOString()
@@ -148,7 +150,9 @@ export async function apply(ctx: Context) {
   if (job && !['saved', 'shortlisted', 'prepared'].includes(job.status)) throw new Error('Only saved, shortlisted or prepared jobs can be started.')
   if (!job && !target.includes(':')) throw new Error('Unknown job ID. Check --home and openjobs list, pass a direct URL or use listing:ID.')
   // A listing ID belongs to the environment it was found in; elsewhere the job goes by its URL.
-  const posting = job ? (job.listingId && job.listingEnvironment === env ? { listingId: identifier(job.listingId) } : { jobUrl: validateUrl(job.url, 'job') }) :
+  const chosen = job && choosePosting(job, { location: profile.location, env, number: flags.posting === undefined ? undefined : integer(flags.posting, 'posting') })
+  if (!job && flags.posting !== undefined) throw new Error('--posting picks one posting of a saved job. Pass the job ID from openjobs list.')
+  const posting = chosen ? (chosen.listingId && chosen.listingEnvironment === env ? { listingId: identifier(chosen.listingId) } : { jobUrl: validateUrl(chosen.url, 'job') }) :
     target.startsWith('listing:') ? { listingId: identifier(target.slice(8)) } : { jobUrl: validateUrl(target, 'job') }
   const member = memberOf(ctx)
   const [firstName, ...rest] = profile.name.trim().split(/\s+/)
@@ -175,11 +179,12 @@ export async function apply(ctx: Context) {
   const coverLetter = flags.letter ? text(file(text(flags.letter, 'letter file'), 32_768).toString('utf8'), 'letter text') : undefined
   if (coverLetter && coverLetter.length > 5_000) throw new Error('Use at most 5,000 characters in a cover letter.')
   if (flags.inbox && flags['no-mailbox']) throw new Error('Choose --inbox or --no-mailbox.')
-  const key = applicationKey(env, member, job?.url ?? target, attempt)
+  const key = applicationKey(env, member, chosen?.url ?? target, attempt)
   const reviewBeforeSubmit = !flags['auto-submit']
   if (!flags.confirm) {
     return {
-      preview: true, target: posting, externalUserId: member, reviewBeforeSubmit, attempt,
+      preview: true, target: posting, ...(job?.postings && chosen && { posting: { number: chosen.number, location: chosen.location, url: chosen.url } }),
+      externalUserId: member, reviewBeforeSubmit, attempt,
       fields: Object.keys(candidate), coverLetterIncluded: Boolean(coverLetter), useTsentaInbox: Boolean(flags.inbox),
       notice: (reviewBeforeSubmit
         ? 'No request sent. With permission add --confirm to start in review mode. Live runs may create employer drafts, reserve credit and share candidate information.'
@@ -210,7 +215,7 @@ export async function apply(ctx: Context) {
   const applicationId = identifier(text(result.applicationId, 'application ID'))
   if (job) {
     try {
-      updateJob(ctx, job, applicationId, result.status, attempt)
+      updateJob(ctx, job, applicationId, result.status, attempt, chosen?.url)
     } catch {
       return { ...result, trackerWarning: 'Application accepted but tracker write failed. Check cloud status by application ID before retrying.' }
     }

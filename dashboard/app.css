@@ -275,6 +275,9 @@ dialog form { display: flex; flex-direction: column; max-height: min(92dvh, 880p
 #job-location, #link { margin-top: -8px }
 #link { color: var(--teal); text-decoration: underline; text-decoration-color: #23404455; text-underline-offset: 3px; display: inline-flex; width: fit-content; align-items: center; gap: 4px; font-weight: 500 }
 #link:hover { text-decoration-color: currentColor }
+#postings { flex: none; margin: -8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; max-height: 120px; overflow-y: auto }
+#postings a { color: var(--teal); text-decoration: underline; text-decoration-color: #23404455; text-underline-offset: 3px; font-weight: 500 }
+#postings a:hover { text-decoration-color: currentColor }
 #link .glyph { width: 14px; height: 14px }
 form label { display: flex; gap: 6px; font-size: 13px; line-height: 18px; font-weight: 500 }
 form label:not(.check) { flex-direction: column }
