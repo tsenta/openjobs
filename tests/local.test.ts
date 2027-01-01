@@ -129,6 +129,50 @@ test('URL bookmarks preserve required query parameters and deduplicate tracking 
   assert.equal(readState(home).jobs.length, 2)
 })
 
+test('links to one posting on a job site are one job, and different postings never merge', () => {
+  const one = '11111111-2222-3333-4444-555555555555'
+  const two = '11111111-2222-3333-4444-555555555556'
+  const count = (...urls: string[]) => {
+    const state = {profile: {name: '', email: '', phone: '', resume: '', resumePath: '', keywords: [], location: '', remote: false, minSalary: 0}, jobs: []}
+    addJobs(state, urls.map(url => ({url})))
+    return state.jobs.length
+  }
+  const same = [
+    ['https://www.linkedin.com/jobs/view/4500000001/?refId=a&trackingId=b', 'https://www.linkedin.com/jobs/view/4500000001',
+      'https://in.linkedin.com/jobs/view/engineer-at-example-4500000001?trk=public_jobs'],
+    ['https://boards.greenhouse.io/example/jobs/123', 'https://job-boards.greenhouse.io/example/jobs/123?t=abc'],
+    [`https://jobs.lever.co/example/${one}`, `https://jobs.lever.co/example/${one}/apply?lever-origin=applied`],
+    [`https://jobs.ashbyhq.com/example/${one}`, `https://jobs.ashbyhq.com/example/${one}/application?src=LinkedIn`],
+    ['https://in.indeed.com/viewjob?jk=abc123&from=serp', 'https://in.indeed.com/viewjob?tk=1x&jk=abc123'],
+  ]
+  for (const urls of same) assert.equal(count(...urls), 1, urls[0])
+  const different = [
+    ['https://www.linkedin.com/jobs/view/4500000001', 'https://www.linkedin.com/jobs/view/4500000002'],
+    ['https://www.linkedin.com/jobs/search/?currentJobId=4500000001', 'https://www.linkedin.com/jobs/search/?currentJobId=4500000002'],
+    ['https://boards.greenhouse.io/example/jobs/123', 'https://boards.greenhouse.io/other/jobs/123'],
+    ['https://boards.greenhouse.io/embed/job_app?token=1', 'https://boards.greenhouse.io/embed/job_app?token=2'],
+    [`https://jobs.lever.co/example/${one}`, `https://jobs.lever.co/example/${two}`],
+    [`https://jobs.ashbyhq.com/example/${one}`, `https://jobs.ashbyhq.com/example/${two}`],
+    ['https://in.indeed.com/viewjob?jk=abc123', 'https://in.indeed.com/viewjob?jk=abc124'],
+    ['https://careers.example.invalid/jobs?gh_jid=1', 'https://careers.example.invalid/jobs?gh_jid=2'],
+    ['https://example.invalid/jobs?refId=1', 'https://example.invalid/jobs?refId=2'],
+  ]
+  for (const urls of different) assert.equal(count(...urls), 2, urls[0])
+})
+
+test('a job saved under its old ID is found again and keeps that ID', t => {
+  const state = readState(temp(t))
+  addJobs(state, [{url: 'https://www.linkedin.com/jobs/view/4500000001?refId=a', title: 'Engineer'}])
+  state.jobs[0].id = '0123456789ab'
+  const {added, landed} = addJobs(state, [{url: 'https://www.linkedin.com/jobs/view/4500000001?refId=b', description: 'Full text'}])
+  assert.equal(added, 0)
+  assert.deepEqual(landed, ['0123456789ab'])
+  assert.equal(state.jobs[0].description, 'Full text')
+  // The same link twice in one import is also one job.
+  const url = 'https://www.linkedin.com/jobs/view/4500000009'
+  assert.equal(addJobs(state, [{url: url + '?trk=a'}, {url: url + '?trk=b'}]).added, 1)
+})
+
 test('CSV parser handles BOM, quoted multiline fields, annual salary and spreadsheet escaping', async t => {
   const home = temp(t)
   mkdirSync(home)

@@ -25,8 +25,29 @@ export function webAddress(raw: string): URL {
   return url
 }
 
+// Job sites whose links carry their own job ID. Everything else in the link is a tracking tag or a page of the same
+// posting, such as its application form. A link that does not match exactly is left alone, so two jobs never merge.
+const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}'
+const SITES: [host: RegExp, path: RegExp, link: (match: RegExpExecArray) => string][] = [
+  [/^(?:[a-z]{2,3}\.)?linkedin\.com$/, /^\/jobs\/view\/(?:[^/]+-)?(\d{6,})\/?$/, match => 'https://www.linkedin.com/jobs/view/' + match[1]],
+  [/^(?:boards|job-boards)\.greenhouse\.io$/, /^\/([^/]+)\/jobs\/(\d+)\/?$/, match => `https://job-boards.greenhouse.io/${match[1]}/jobs/${match[2]}`],
+  [/^jobs\.lever\.co$/, new RegExp(`^/([^/]+)/(${UUID})(?:/apply)?/?$`, 'i'), match => `https://jobs.lever.co/${match[1]}/${match[2]}`],
+  [/^jobs\.ashbyhq\.com$/, new RegExp(`^/([^/]+)/(${UUID})(?:/application)?/?$`, 'i'), match => `https://jobs.ashbyhq.com/${match[1]}/${match[2]}`],
+]
+
+function canonical(url: URL) {
+  for (const [host, path, link] of SITES) {
+    const match = host.test(url.hostname) && !url.port ? path.exec(url.pathname) : null
+    if (match) return new URL(link(match))
+  }
+  // Indeed names the job in jk. The other parameters say how the person reached it.
+  const jk = /(?:^|\.)indeed\.com$/.test(url.hostname) && url.pathname === '/viewjob' ? url.searchParams.getAll('jk') : []
+  if (jk.length === 1 && jk[0]) return new URL(`${url.origin}/viewjob?jk=${encodeURIComponent(jk[0])}`)
+  return new URL(url)
+}
+
 function idFrom(url: URL) {
-  const normalized = new URL(url)
+  const normalized = canonical(url)
   for (const key of [...normalized.searchParams.keys()]) {
     if (/^(utm_.*|gclid|fbclid|gh_src|lever-source)$/i.test(key)) normalized.searchParams.delete(key)
   }
@@ -225,6 +246,12 @@ export function collapseRoles<T extends JobInput>(inputs: T[]) {
 // sameRole: a search result counts as saved when the tracker already holds the same role from another city.
 export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {}) {
   const ids = new Set(state.jobs.map(job => job.id))
+  // A job saved by an earlier version keeps its ID, so find it by its link too.
+  const links = new Map<string, string>()
+  for (const job of state.jobs) {
+    const key = URL.canParse(job.url) ? idFrom(new URL(job.url)) : job.id
+    if (!links.has(key)) links.set(key, job.id)
+  }
   const roles = new Map(sameRole ? state.jobs.map(job => [roleKey(job), job] as const).filter(([key]) => key) : [])
   const date = new Date().toISOString()
   let added = 0
@@ -233,7 +260,8 @@ export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {
   const landed: string[] = []
   for (const item of inputs) {
     const url = webAddress(item.url)
-    let id = idFrom(url)
+    const key = idFrom(url)
+    let id = links.get(key) ?? key
     const sibling = !ids.has(id) && sameRole ? roles.get(roleKey(item)) : undefined
     if (sibling) {
       id = sibling.id
