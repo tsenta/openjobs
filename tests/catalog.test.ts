@@ -403,3 +403,21 @@ test('a job that needs a clearance or US citizenship says so in its summary', as
   assert.match(gated, /requires a security clearance/)
   assert.match(gated, /US citizens only/)
 })
+
+test('a search says when match scores did not use the posting text', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'openjobs-catalog-titles-'))
+  t.after(() => rmSync(home, { recursive: true, force: true }))
+  await localCommand('profile', ['--keywords', 'python'], home)
+  const answer = (url: URL) => {
+    if (url.pathname.endsWith('/catalog/usage')) return Response.json({ plan: 'pay_as_you_go', freeAllowance: 100, freeRemaining: 90, freeJobsPerSearch: 50 })
+    if (url.pathname.startsWith('/api/v1/partner/catalog/jobs/')) return Response.json({ jobSummary: 'Build services in Python.' })
+    return Response.json({ jobs: [row('t1')], pagination: { hasMore: false, nextCursor: null } })
+  }
+  const plain = await withTsenta(answer, () => localCommand('search', ['data scientist'], home))
+  assert.match(localView(plain) ?? '', /not the posting text\. Add --details/)
+  const detailed = await withTsenta(answer, () => localCommand('search', ['data scientist', '--details'], home))
+  assert.doesNotMatch(localView(detailed) ?? '', /not the posting text/)
+  // The posting text read above is kept, so a later plain search of the same job has nothing to warn about.
+  const later = await withTsenta(answer, () => localCommand('search', ['data scientist'], home))
+  assert.doesNotMatch(localView(later) ?? '', /not the posting text/)
+})

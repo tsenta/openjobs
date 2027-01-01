@@ -278,7 +278,15 @@ export async function localCommand(command: string, argv: string[], home: string
       const [usage, freeLeft] = await Promise.all([catalogUsage(api), applicable ? freeApplications(once) : 0])
       // Say the price when this search used the last of it, not only when the next one is refused.
       const empty = !jobs.stopped && usage?.plan === 'pay_as_you_go' && usage.remaining === 0
+      // Without the posting text the keyword match sees only the title and listing tags, so a good fit can score near zero.
+      const state = readState(home)
+      const found = new Set(saved.jobs.map(job => job.id))
+      const tags = new Set(jobs.map(job => job.description))
+      // A job read with --details earlier keeps its posting text, so its description is not one of this search's tag lines.
+      const tagsOnly = !has('details') && Boolean(state.profile.resume || state.profile.keywords.length) &&
+        state.jobs.some(job => found.has(job.id) && tags.has(job.description))
       return {source, environment: env, ...saved, jobsUsage: usage, ...offerFor(saved.jobs, freeLeft, env),
+        ...(tagsOnly && {scoreNote: 'Match scores used each job\'s title and listing tags, not the posting text. Add --details to score against it. After the free searches that counts each job twice.'}),
         ...(empty && {creditNeeded: 'No free searches or credit left in the Tsenta jobs database. ' + buyCredit(env)}),
         ...(free && limit > perSearch && {limited: `A free search returns up to ${perSearch} jobs.`}),
         ...(jobs.stopped && {stopped: jobs.stopped, stoppedReason: stopReason(jobs.stopped, env)})}
