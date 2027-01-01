@@ -14,9 +14,20 @@ const decode = (value: string) => value.replace(/&(#\d{1,7}|#x[0-9a-f]{1,6}|[a-z
   const code = /^#x/i.test(ref) ? parseInt(ref.slice(2), 16) : Number(ref.slice(1))
   return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : whole
 })
+const untag = (html: string) => html.replace(/<[^>]{1,500}>/g, ' ')
+const tidy = (value: string) => value.replace(/\s+/g, ' ').trim()
 // Greenhouse escapes its HTML, so text inside a tag arrives escaped twice (&amp;amp;). Decode the markup,
-// drop the tags, then decode the text. Unescaped HTML from Lever and Ashby passes through the same steps.
-const plain = (html: unknown) => decode(decode(text(html)).replace(/<[^>]{1,500}>/g, ' ')).replace(/\s+/g, ' ').trim()
+// drop the tags, then decode the text. Unescaped HTML from Ashby passes through the same steps.
+const plain = (html: unknown) => tidy(decode(untag(decode(text(html)))))
+// Lever's HTML is escaped once. Decoding it before dropping the tags would lose text such as "&lt; 10 ms".
+const leverPlain = (html: unknown) => tidy(decode(untag(text(html))))
+
+// Lever sends a posting in parts: the intro, titled lists (requirements, responsibilities), then a closing note.
+const leverText = (row: Entry) => [
+  text(row.descriptionPlain) || leverPlain(row.description),
+  ...(Array.isArray(row.lists) ? row.lists : []).map(object).flatMap(list => [leverPlain(list.text), leverPlain(list.content)]),
+  text(row.additionalPlain) || leverPlain(row.additional),
+].map(part => part.trim()).filter(Boolean).join(' ')
 
 // Connectors use the publishers' public job feeds. No résumé or profile data is sent.
 interface Feed {
@@ -42,7 +53,7 @@ const feeds: Record<string, Feed> = {
     listings: response => response,
     map: (row, board) => ({
       title: text(row.text), company: board, url: text(row.hostedUrl),
-      location: text(object(row.categories).location), description: text(row.descriptionPlain) || plain(row.description),
+      location: text(object(row.categories).location), description: leverText(row),
       remote: row.workplaceType ? row.workplaceType === 'remote' : undefined,
     }),
   },
