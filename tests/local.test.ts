@@ -129,6 +129,82 @@ test('URL bookmarks preserve required query parameters and deduplicate tracking 
   assert.equal(readState(home).jobs.length, 2)
 })
 
+test('importing details for a URL bookmark ranks the job and uses the employer in drafts', async t => {
+  const home = temp(t)
+  const url = 'https://example.invalid/jobs/42'
+  await localCommand('init', ['--keywords', 'React', '--location', 'Bengaluru', '--remote'], home)
+  await localCommand('import', [url], home)
+  const [bookmark] = readState(home).jobs
+  await localCommand('track', [bookmark.id, 'shortlisted', '--notes', 'Follow up Monday'], home)
+  const details = [url, '--title', 'React Developer', '--company', 'Example', '--location', 'Bengaluru',
+    '--remote', '--description', 'Build dashboards in TypeScript.', '--salary-min', '90000', '--salary-max', '110000']
+  const result = run(home, ['import', ...details])
+  assert.deepEqual([result.added, result.duplicates, result.descriptionsAdded], [0, 1, 1])
+  const list = run(home, ['list', '--min-score', '70'])
+  assert.equal(list.total, 1)
+  const [job] = list.jobs
+  assert.deepEqual([job.id, job.score, job.title, job.company], [bookmark.id, 100, 'React Developer', 'Example'])
+  assert.deepEqual([job.location, job.remote, job.salaryMin, job.salaryMax], ['Bengaluru', true, 90000, 110000])
+  assert.match(run(home, ['prepare', job.id]).letter, /React Developer role at Example/)
+  const saved = readState(home).jobs
+  assert.deepEqual([saved[0].status, saved[0].notes, saved[0].createdAt], ['shortlisted', 'Follow up Monday', bookmark.createdAt])
+  await localCommand('import', details, home)
+  assert.deepEqual(readState(home).jobs, saved)
+})
+
+test('CSV fills missing fields without a longer description or overwriting known values', async t => {
+  const home = temp(t)
+  const url = 'https://example.invalid/jobs/42'
+  const csv = join(home, 'details.csv')
+  await localCommand('init', ['--keywords', 'React'], home)
+  await localCommand('import', [url, '--company', 'Original', '--description', 'Build dashboards.', '--salary-min', '90000'], home)
+  const header = 'url,title,company,location,remote,salaryMin,salaryMax\n'
+  writeFileSync(csv, header + url + ',React Developer,Other,Bengaluru,false,80000,110000\n')
+  assert.equal(run(home, ['import', csv]).descriptionsAdded, undefined)
+  const [job] = readState(home).jobs
+  assert.deepEqual([job.title, job.company, job.score, job.description], ['React Developer', 'Original', 100, 'Build dashboards.'])
+  assert.deepEqual([job.remoteKnown, job.remote, job.salaryMin, job.salaryMax], [true, false, 90000, 110000])
+  await localCommand('import', [url, '--title', 'Other', '--remote', '--location', 'Mumbai'], home)
+  assert.deepEqual(readState(home).jobs, [job])
+})
+
+test('a Lever search fills a saved link with the same details as a fresh search', async t => {
+  const url = 'https://example.invalid/roles/engineer'
+  t.mock.method(globalThis, 'fetch', async () => Response.json([{
+    hostedUrl: url, text: 'React Developer', categories: {location: 'Bengaluru'},
+    workplaceType: 'remote', descriptionPlain: 'Build dashboards.',
+  }]))
+  const search = async (bookmark: boolean) => {
+    const home = temp(t)
+    await localCommand('init', ['--keywords', 'React', '--remote', '--location', 'Bengaluru'], home)
+    if (bookmark) await localCommand('import', [url], home)
+    const result = await localCommand('search', ['React', '--source', 'lever', '--board', 'example'], home) as {jobs: {title: string, score: number}[]}
+    assert.deepEqual(result.jobs.map(job => [job.title, job.score]), [['React Developer', 100]])
+    const [{source, createdAt, updatedAt, ...job}] = readState(home).jobs
+    return job
+  }
+  assert.deepEqual(await search(true), await search(false))
+})
+
+test('bookmark updates infer remote work and never create an inverted salary range', async t => {
+  const home = temp(t)
+  const url = 'https://example.invalid/role'
+  await localCommand('import', [url, '--salary-max', '80000'], home)
+  await localCommand('import', [url, '--location', 'Remote US', '--salary-min', '90000'], home)
+  const [job] = readState(home).jobs
+  assert.deepEqual([job.remoteKnown, job.remote, job.salaryMin, job.salaryMax], [true, true, 0, 80000])
+})
+
+test('another city for the same role cannot fill pay or remote details on the saved posting', t => {
+  const state = readState(temp(t))
+  const role = { company: 'Example', title: 'Developer' }
+  addJobs(state, [{...role, url: 'https://example.invalid/1', location: 'Bengaluru'}])
+  addJobs(state, [{...role, url: 'https://example.invalid/2', location: 'Mumbai', remote: true, salaryMin: 90000}], {sameRole: true})
+  const [job] = state.jobs
+  assert.equal(state.jobs.length, 1)
+  assert.deepEqual([job.remoteKnown, job.remote, job.salaryMin], [false, false, 0])
+})
+
 test('CSV parser handles BOM, quoted multiline fields, annual salary and spreadsheet escaping', async t => {
   const home = temp(t)
   mkdirSync(home)

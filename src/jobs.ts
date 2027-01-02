@@ -222,13 +222,48 @@ export function collapseRoles<T extends JobInput>(inputs: T[]) {
   return jobs
 }
 
+function listingDetails(item: JobInput, url: URL) {
+  const location = fitLocation(item.location)
+  const salaryMin = amount(item.salaryMin)
+  const salaryMax = amount(item.salaryMax)
+  if (salaryMax && salaryMin > salaryMax) throw new Error('Minimum salary exceeds maximum salary.')
+  return {
+    title: tidy(item.title, 250) || 'Untitled job',
+    company: tidy(item.company, 200) || url.hostname, location,
+    remote: item.remote ?? (/\bremote\b/i.test(location) && !/\b(?:no|not|non[- ]?|hybrid|on[- ]?site)\b/i.test(location)),
+    remoteKnown: item.remote !== undefined || /\b(?:remote|hybrid|on[- ]?site)\b/i.test(location),
+    salaryMin, salaryMax,
+  }
+}
+
+// Only fill placeholders on the same posting. Another city's pay and remote policy can differ.
+function fillMissing(job: Job, item: JobInput, url: URL) {
+  const details = listingDetails(item, url)
+  const patch: Partial<Job> = {}
+  if (job.title === 'Untitled job' && details.title !== job.title) patch.title = details.title
+  if (job.company === url.hostname && details.company !== job.company) patch.company = details.company
+  if (!job.location && details.location) patch.location = details.location
+  if (!job.remoteKnown && !job.remote && details.remoteKnown) {
+    patch.remote = details.remote
+    patch.remoteKnown = true
+  }
+  if (!job.salaryMin && details.salaryMin && (!job.salaryMax || details.salaryMin <= job.salaryMax)) {
+    patch.salaryMin = details.salaryMin
+  }
+  if (!job.salaryMax && details.salaryMax && details.salaryMax >= job.salaryMin) patch.salaryMax = details.salaryMax
+  if (!Object.keys(patch).length) return false
+  Object.assign(job, patch)
+  return true
+}
+
 // sameRole: a search result counts as saved when the tracker already holds the same role from another city.
 export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {}) {
   const ids = new Set(state.jobs.map(job => job.id))
   const roles = new Map(sameRole ? state.jobs.map(job => [roleKey(job), job] as const).filter(([key]) => key) : [])
   const date = new Date().toISOString()
   let added = 0
-  let updated = 0
+  let updated = 0 // Counts descriptionsAdded, not changes to other fields.
+  let detailsChanged = false
   // The saved job each input landed on, in input order.
   const landed: string[] = []
   for (const item of inputs) {
@@ -246,8 +281,12 @@ export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {
     }
     if (ids.has(id)) {
       landed.push(id)
-      // A job saved earlier without its posting text gets it when a later search reads it (--details).
       const known = state.jobs.find(job => job.id === id)
+      if (known && !sibling && fillMissing(known, item, url)) {
+        known.updatedAt = date
+        detailsChanged = true
+      }
+      // A job saved earlier without its posting text gets it when a later search reads it (--details).
       const description = tidy(item.description, 16_000)
       if (known && description.length > (known.description?.length ?? 0)) {
         known.description = description
@@ -256,16 +295,8 @@ export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {
       }
       continue
     }
-    const location = fitLocation(item.location)
-    const salaryMin = amount(item.salaryMin)
-    const salaryMax = amount(item.salaryMax)
-    if (salaryMax && salaryMin > salaryMax) throw new Error('Minimum salary exceeds maximum salary.')
     const job: Job = {
-      id, url: url.href, title: tidy(item.title, 250) || 'Untitled job',
-      company: tidy(item.company, 200) || url.hostname, location,
-      remote: item.remote ?? (/\bremote\b/i.test(location) && !/\b(?:no|not|non[- ]?|hybrid|on[- ]?site)\b/i.test(location)),
-      remoteKnown: item.remote !== undefined || /\b(?:remote|hybrid|on[- ]?site)\b/i.test(location),
-      salaryMin, salaryMax,
+      id, url: url.href, ...listingDetails(item, url),
       description: tidy(item.description, 16_000), source: tidy(item.source, 100) || 'manual',
       score: 0, reasons: [], status: 'saved', notes: '', createdAt: date, updatedAt: date,
     }
@@ -281,7 +312,7 @@ export function addJobs(state: State, inputs: JobInput[], {sameRole = false} = {
     landed.push(id)
     added++
   }
-  if (added || updated) rerank(state)
+  if (added || updated || detailsChanged) rerank(state)
   return { added, duplicates: inputs.length - added, ...(updated && { updated }), landed }
 }
 
